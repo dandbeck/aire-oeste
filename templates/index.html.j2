@@ -185,25 +185,25 @@ select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius
 <style>
 #v-penacho{padding-top:clamp(16px,2.5vw,32px)}
 .p3head{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:12px}
-.p3wrap{position:relative;border-radius:14px;overflow:hidden;background:#0b1013;height:min(74vh,760px);min-height:440px}
+.p3wrap{position:relative;border-radius:14px;overflow:hidden;background:#e9eef2;height:min(74vh,760px);min-height:440px;border:1px solid var(--line)}
 #p3{position:absolute;inset:0}
 #p3 canvas{display:block}
-.p3hud{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:10px;pointer-events:none;color:#e6edf0;font-size:14px}
-.p3card{background:rgba(11,16,19,.78);border:1px solid rgba(160,190,200,.25);border-radius:10px;padding:8px 12px;backdrop-filter:blur(4px);max-width:100%}
+.p3hud{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:10px;pointer-events:none;color:#202124;font-size:14px}
+.p3card{background:#fff;border-radius:10px;padding:8px 12px;box-shadow:0 1px 4px rgba(60,64,67,.3);max-width:100%}
 .p3card b{font-size:20px;font-weight:800;font-stretch:112%;display:block;line-height:1.15}
 .p3chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
 .p3chip.obs{background:#d9efe8;color:#111}.p3chip.fc{background:#f3e08a;color:#111}
 .p3views{position:absolute;right:12px;bottom:84px;display:flex;flex-direction:column;gap:6px}
-.p3views button,.p3bar button{font:600 14px Archivo,sans-serif;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid rgba(160,190,200,.35);background:rgba(11,16,19,.8);color:#e6edf0;cursor:pointer}
-.p3views button[aria-pressed=true],.p3styles button[aria-pressed=true]{background:#e6edf0;color:#0b1013}
+.p3views button,.p3bar button{font:600 14px Archivo,sans-serif;min-height:40px;padding:0 12px;border-radius:9px;border:0;background:#fff;color:#202124;cursor:pointer;box-shadow:0 1px 4px rgba(60,64,67,.3)}
+.p3views button[aria-pressed=true],.p3styles button[aria-pressed=true]{background:#1a73e8;color:#fff}
 .p3styles{position:absolute;right:12px;top:12px;display:flex;gap:6px}
-.p3styles button{font:600 14px Archivo,sans-serif;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid rgba(160,190,200,.35);background:rgba(11,16,19,.8);color:#e6edf0;cursor:pointer}
-.p3bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:12px;align-items:center;background:rgba(11,16,19,.78);border:1px solid rgba(160,190,200,.25);border-radius:10px;padding:8px 12px;color:#e6edf0}
-.p3bar input[type=range]{flex:1;accent-color:#ff7a45;min-height:36px}
+.p3styles button{font:600 14px Archivo,sans-serif;min-height:40px;padding:0 12px;border-radius:9px;border:0;background:#fff;color:#202124;cursor:pointer;box-shadow:0 1px 4px rgba(60,64,67,.3)}
+.p3bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:12px;align-items:center;background:#fff;border-radius:10px;padding:8px 12px;color:#202124;box-shadow:0 1px 4px rgba(60,64,67,.3)}
+.p3bar input[type=range]{flex:1;accent-color:#1a73e8;min-height:36px}
 .p3bar .tl{font-size:13px;white-space:nowrap;min-width:9.5em;text-align:right}
 .p3key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin-top:10px}
 .p3key i{display:inline-block;width:22px;height:3px;margin-right:6px;vertical-align:4px}
-.p3load{position:absolute;inset:0;display:grid;place-items:center;color:#9fb3c8;font-size:15px}
+.p3load{position:absolute;inset:0;display:grid;place-items:center;color:#5f6368;font-size:15px}
 @media(max-width:700px){.p3styles{top:auto;bottom:122px;left:12px;right:12px;flex-wrap:wrap}.p3views{bottom:auto;top:auto;flex-direction:row;flex-wrap:wrap;right:12px;left:12px;bottom:76px}.p3views button{min-height:36px;font-size:13px}.p3hud .p3card:nth-child(n+2){display:none}.p3card b{font-size:17px}}
 </style>
 <section class="view band" id="v-penacho">
@@ -225,10 +225,10 @@ select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius
    </div>
   </div>
   <div class="p3key">
-   <span><i style="background:#ff7a45"></i><span class="es">Penacho que llega al suelo</span><span class="en">Plume reaching the ground</span></span>
-   <span><i style="background:#9fb3c8"></i><span class="es">Penacho por encima de la capa de mezcla (no baja)</span><span class="en">Plume above the mixing layer (stays aloft)</span></span>
-   <span><i style="background:#58d0c0"></i><span class="es">Techo de la capa de mezcla</span><span class="en">Mixing-layer top</span></span>
-   <span><i style="background:linear-gradient(90deg,#3a1a10,#ffb36b)"></i><span class="es">Huella a ras de suelo (relativa)</span><span class="en">Ground-level footprint (relative)</span></span>
+   <span><i style="background:#e8590c"></i><span class="es">Penacho que llega al suelo</span><span class="en">Plume reaching the ground</span></span>
+   <span><i style="background:#7f93a8"></i><span class="es">Penacho por encima de la capa de mezcla (no baja)</span><span class="en">Plume above the mixing layer (stays aloft)</span></span>
+   <span><i style="background:#1a73e8"></i><span class="es">Techo de la capa de mezcla</span><span class="en">Mixing-layer top</span></span>
+   <span><i style="background:linear-gradient(90deg,#ffe8cc,#d9480f)"></i><span class="es">Huella a ras de suelo (relativa)</span><span class="en">Ground-level footprint (relative)</span></span>
    <span class="mute"><span class="es">Es un modelo, no una observación. Las alturas de las chimeneas de la siderurgia son supuestas.</span><span class="en">This is a model, not an observation. Steelworks stack heights are assumed.</span></span>
   </div>
  </div>
@@ -547,7 +547,7 @@ function P(x, y, z) { return new THREE.Vector3(x, z * VZ, -y); }
 function label(text, size, color, bg) {
   const c = document.createElement('canvas'), g = c.getContext('2d'), f = 600 + ' ' + 40 + 'px Archivo, sans-serif';
   g.font = f; const w = Math.ceil(g.measureText(text).width) + 24; c.width = w; c.height = 60;
-  g.font = f; if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, 60); } g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 12, 32);
+  g.font = f; if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, 60); } g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(text, 12, 32); g.fillStyle = color; g.fillText(text, 12, 32);
   const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: t, depthTest: false, transparent: true, sizeAttenuation: false}));
   const k = size / 2600; sp.scale.set(k * w / 60, k, 1); sp.renderOrder = 10; return sp;
@@ -555,44 +555,59 @@ function label(text, size, color, bg) {
 function p3init() {
   const Q = D.plume3d, T = Q.terrain, el = document.getElementById('p3');
   const R = new THREE.WebGLRenderer({antialias: true}); R.setPixelRatio(Math.min(devicePixelRatio, 2)); el.appendChild(R.domElement);
-  const S = new THREE.Scene(); S.background = new THREE.Color('#0b1013'); S.fog = new THREE.Fog('#0b1013', 9000, 22000);
+  const S = new THREE.Scene(); S.background = new THREE.Color('#e9eef2'); S.fog = new THREE.Fog('#e9eef2', 12000, 26000);
+  S.add(new THREE.HemisphereLight('#ffffff', '#a8b39e', 0.62)); const sun = new THREE.DirectionalLight('#fff8ec', 0.42); sun.position.set(-4000, 6000, 3000); S.add(sun);
   const C = new THREE.PerspectiveCamera(50, 1, 5, 60000);
   const O = new THREE.OrbitControls(C, R.domElement); O.enableDamping = true; O.maxPolarAngle = Math.PI * 0.495;
   Object.assign(P3, {Q, T, R, S, C, O, el});
   const Z = b64f32(T.z), nx = T.nx, ny = T.ny; P3.Z = Z;
   P3.ground = (x, y) => { const i = Math.round((x - T.x0) / T.dx), j = Math.round((y - T.y0) / T.dy); if (i < 0 || j < 0 || i >= nx || j >= ny) return 0; return Math.max(0, Z[j * nx + i]); };
-  // terrain wireframe
-  const pos = [], col = [], land = new THREE.Color('#5d7f86'), sea = new THREE.Color('#1d3540');
+  // terrain: shaded map surface (land creams/greens, sea blue), faint grid, crisp coastline
   const vx = (i, j) => { const z = Z[j * nx + i]; return [T.x0 + i * T.dx, T.y0 + j * T.dy, Math.max(0, z), z <= 0.5]; };
-  const seg = (a, b) => { const A = P(a[0], a[1], a[2]), B = P(b[0], b[1], b[2]); pos.push(A.x, A.y, A.z, B.x, B.y, B.z); const c = (a[3] && b[3]) ? sea : land; col.push(c.r, c.g, c.b, c.r, c.g, c.b); };
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx - 1; i++) seg(vx(i, j), vx(i + 1, j));
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny - 1; j++) seg(vx(i, j), vx(i, j + 1));
-  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  S.add(new THREE.LineSegments(tg, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: 0.55})));
-  // footprint overlay mesh (additive)
+  const mp = [], mc = [], mi = [];
+  const ramp = z => { const st = [[0, '#f1efe8'], [30, '#eef0e2'], [80, '#e1ebd4'], [150, '#d2e3c3'], [260, '#c2d8b0']]; for (let k = 1; k < st.length; k++) if (z <= st[k][0]) { const t = (z - st[k - 1][0]) / (st[k][0] - st[k - 1][0]); return new THREE.Color(st[k - 1][1]).lerp(new THREE.Color(st[k][1]), t); } return new THREE.Color(st[st.length - 1][1]); };
+  const seaC = new THREE.Color('#aadaff');
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = vx(i, j), p = P(v[0], v[1], v[2]); mp.push(p.x, p.y, p.z); const c = v[3] ? seaC : ramp(v[2]); mc.push(c.r, c.g, c.b); }
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a2 = j * nx + i; mi.push(a2, a2 + nx, a2 + 1, a2 + 1, a2 + nx, a2 + nx + 1); }
+  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(mc, 3)); mg.setIndex(mi); mg.computeVertexNormals();
+  S.add(new THREE.Mesh(mg, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide})));
+  const gl = [];
+  for (let j = 0; j < ny; j += 4) for (let i = 0; i < nx - 1; i++) { const a2 = vx(i, j), b2 = vx(i + 1, j); if (a2[3] && b2[3]) continue; gl.push(P(a2[0], a2[1], a2[2] + 3), P(b2[0], b2[1], b2[2] + 3)); }
+  for (let i = 0; i < nx; i += 4) for (let j = 0; j < ny - 1; j++) { const a2 = vx(i, j), b2 = vx(i, j + 1); if (a2[3] && b2[3]) continue; gl.push(P(a2[0], a2[1], a2[2] + 3), P(b2[0], b2[1], b2[2] + 3)); }
+  S.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gl), new THREE.LineBasicMaterial({color: '#9aa79a', transparent: true, opacity: 0.22})));
+  // coastline (marching squares on the 0.5 m contour)
+  const cl = [], zc = (i, j) => Z[j * nx + i] - 0.5, X = i => T.x0 + i * T.dx, Y = j => T.y0 + j * T.dy;
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const c = [zc(i, j), zc(i + 1, j), zc(i + 1, j + 1), zc(i, j + 1)], pts = [];
+    const E = [[0, 1, X(i), Y(j), X(i + 1), Y(j)], [1, 2, X(i + 1), Y(j), X(i + 1), Y(j + 1)], [2, 3, X(i + 1), Y(j + 1), X(i), Y(j + 1)], [3, 0, X(i), Y(j + 1), X(i), Y(j)]];
+    for (const [a2, b2, x1, y1, x2, y2] of E) if ((c[a2] > 0) !== (c[b2] > 0)) { const t = c[a2] / (c[a2] - c[b2]); pts.push(P(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 4)); }
+    if (pts.length >= 2) cl.push(pts[0], pts[1]); if (pts.length === 4) cl.push(pts[2], pts[3]);
+  }
+  S.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cl), new THREE.LineBasicMaterial({color: '#5b9bd5'})));
+  // footprint overlay (orange wash with alpha)
   const fp = [], idx = [];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = vx(i, j), p = P(v[0], v[1], v[2] + 4); fp.push(p.x, p.y, p.z); }
   for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx.push(a, a + 1, a + nx, a + 1, a + nx + 1, a + nx); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setIndex(idx);
-  fg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(nx * ny * 3), 3));
-  P3.foot = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
+  fg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(nx * ny * 4), 4));
+  P3.foot = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide}));
   S.add(P3.foot);
   // stacks, stations, places
   for (const e of Q.emitters) {
     const g0 = P3.ground(e.x, e.y);
     const lg = new THREE.BufferGeometry().setFromPoints([P(e.x, e.y, g0), P(e.x, e.y, g0 + Math.max(e.h, 8))]);
-    S.add(new THREE.Line(lg, new THREE.LineBasicMaterial({color: e.ground ? '#ffb36b' : '#ffffff'})));
+    S.add(new THREE.Line(lg, new THREE.LineBasicMaterial({color: e.ground ? '#b3420a' : '#3c4043'})));
     if (['abono2', 'sinter', 'musel', 'fugitivo'].includes(e.key)) {
-      const lb = label(e.key === 'fugitivo' ? L('Siderurgia (suelo)', 'Steelworks (ground)') : e.key === 'sinter' ? L('Siderurgia 60 m*', 'Steelworks 60 m*') : e.key === 'abono2' ? L('Aboño 175–225 m', 'Aboño 175–225 m') : 'El Musel', 95, '#ffffff', 'rgba(11,16,19,.65)');
+      const lb = label(e.key === 'fugitivo' ? L('Siderurgia (suelo)', 'Steelworks (ground)') : e.key === 'sinter' ? L('Siderurgia 60 m*', 'Steelworks 60 m*') : e.key === 'abono2' ? L('Aboño 175–225 m', 'Aboño 175–225 m') : 'El Musel', 95, '#202124');
       lb.position.copy(P(e.x + (e.key === 'fugitivo' ? -700 : 0), e.y + (e.key === 'fugitivo' ? -500 : 0), g0 + Math.max(e.h, 8) + (e.key === 'sinter' ? 260 : 60))); S.add(lb);
     }
   }
   for (const s of Q.stations) {
     const g0 = P3.ground(s.x, s.y);
-    S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(s.x, s.y, g0), P(s.x, s.y, g0 + 30)]), new THREE.LineBasicMaterial({color: '#58d0c0'})));
+    S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(s.x, s.y, g0), P(s.x, s.y, g0 + 30)]), new THREE.LineBasicMaterial({color: '#0b7285'})));
   }
-  for (const pl of Q.places.filter(p => !['Aboño', 'El Musel', 'Veriña'].includes(p.name))) { const lb = label(pl.name, 90, '#c9d6db'); lb.position.copy(P(pl.x, pl.y, P3.ground(pl.x, pl.y) + 120)); S.add(lb); }
-  const nlab = label('N ↑', 120, '#ffffff'); nlab.position.copy(P(0, T.y0 + T.dy * (ny - 1) + 300, 200)); S.add(nlab);
+  for (const pl of Q.places.filter(p => !['Aboño', 'El Musel', 'Veriña'].includes(p.name))) { const lb = label(pl.name, 90, '#3c4043'); lb.position.copy(P(pl.x, pl.y, P3.ground(pl.x, pl.y) + 120)); S.add(lb); }
+  const nlab = label('N ↑', 120, '#202124'); nlab.position.copy(P(0, T.y0 + T.dy * (ny - 1) + 300, 200)); S.add(nlab);
   // dynamic layers
   P3.dyn = new THREE.Group(); S.add(P3.dyn);
   // particles: one Points cloud (smoke/sparks) and one LineSegments set (trails) per emitter; styles toggle them
@@ -604,7 +619,7 @@ function p3init() {
   P3.pgeo = keys.map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(NP * 3), 3)); return g; });
   P3.tgeo = keys.map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(NP * 6), 3)); return g; });
   P3.pts = keys.map((k, i) => { const o = new THREE.Points(P3.pgeo[i], new THREE.PointsMaterial({size: 14, transparent: true, depthWrite: false})); S.add(o); return o; });
-  P3.trl = keys.map((k, i) => { const o = new THREE.LineSegments(P3.tgeo[i], new THREE.LineBasicMaterial({transparent: true, depthWrite: false, blending: THREE.AdditiveBlending})); S.add(o); return o; });
+  P3.trl = keys.map((k, i) => { const o = new THREE.LineSegments(P3.tgeo[i], new THREE.LineBasicMaterial({transparent: true, depthWrite: false})); S.add(o); return o; });
   try { P3.style = localStorage.getItem('aire-p3style') || 'humo'; } catch (e) { P3.style = 'humo'; }
   const STY = [['humo', L('Humo', 'Smoke')], ['tubo', L('Tubo', 'Tube')], ['capas', L('Capas', 'Shells')], ['estelas', L('Estelas', 'Trails')]];
   const sb = document.getElementById('p3styles');
@@ -642,15 +657,15 @@ function p3frame(i) {
   while (P3.dyn.children.length) { const o = P3.dyn.children.pop(); o.geometry && o.geometry.dispose(); }
   // footprint colors
   const u8 = b64u8(f.foot), ca = P3.foot.geometry.attributes.color;
-  for (let k = 0; k < u8.length; k++) { const v = Math.pow(u8[k] / 255, 1.6) * 0.85; ca.setXYZ(k, Math.min(1, v * 1.15), v * 0.55, v * 0.22); }
+  for (let k = 0; k < u8.length; k++) { const v = Math.pow(u8[k] / 255, 1.3); ca.setXYZW(k, 0.91 - 0.06 * v, 0.55 - 0.27 * v, 0.05, Math.min(0.62, v * 0.75)); }
   ca.needsUpdate = true;
   // mixing-layer lid
   if (f.blh != null) {
     const T = P3.T, gx = T.x0 + T.dx * (T.nx - 1), gy = T.y0 + T.dy * (T.ny - 1), pts = [];
     for (let x = T.x0; x <= gx; x += 1000) pts.push(P(x, T.y0, f.blh), P(x, gy, f.blh));
     for (let y = T.y0; y <= gy; y += 1000) pts.push(P(T.x0, y, f.blh), P(gx, y, f.blh));
-    P3.dyn.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: '#58d0c0', transparent: true, opacity: 0.28})));
-    const lb = label(L('Techo de mezcla ', 'Mixing-layer top ') + f.blh + ' m', 85, '#58d0c0'); lb.position.copy(P(T.x0 + 600, gy - 300, f.blh + 40)); P3.dyn.add(lb);
+    P3.dyn.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: '#1a73e8', transparent: true, opacity: 0.25})));
+    const lb = label(L('Techo de mezcla ', 'Mixing-layer top ') + f.blh + ' m', 85, '#1a73e8'); lb.position.copy(P(T.x0 + 600, gy - 300, f.blh + 40)); P3.dyn.add(lb);
   }
   // plumes, drawn in the chosen style
   const ST = P3.style;
@@ -658,7 +673,7 @@ function p3frame(i) {
     const pl = f.plumes[e.key]; if (!pl) continue;
     const ci = Q.emitters.indexOf(e), g0 = P3.ground(e.x, e.y), C = p3path(pl.pts), warm = !pl.trapped;
     const wd = (e.h >= 100 ? f.wd100 : f.wd10), to = (wd + 180) * Math.PI / 180, px = -Math.cos(to), py = Math.sin(to);
-    const base = warm ? (e.ground ? '#ff7a45' : '#ffd2a8') : '#9fb3c8';
+    const base = warm ? (e.ground ? '#e8590c' : '#c2410c') : '#7f93a8';
     const fade = P3.close && e.ground ? 0.45 : 1;
     const ring = (d, sf, seg) => { const p = C.at(d), out = []; for (let s2 = 0; s2 <= seg; s2++) { const a = s2 / seg * 2 * Math.PI, ry = Math.min(p[3], 900) * sf, rz = Math.min(p[4], 400) * sf; out.push(P(p[0] + px * Math.cos(a) * ry, p[1] + py * Math.cos(a) * ry, Math.max(1, g0 + p[2] + Math.sin(a) * rz))); } return out; };
     const ringsAt = (step, sf, seg) => { const pts = []; for (let d = 40; d <= C.total; d += step) { const r = ring(d, sf, seg); for (let k = 0; k < seg; k++) pts.push(r[k], r[k + 1]); } return pts; };
@@ -667,24 +682,24 @@ function p3frame(i) {
     P3.pts[ci].visible = ST === 'humo' || ST === 'tubo'; P3.trl[ci].visible = ST === 'estelas';
     if (ST === 'humo') {
       pm.map = P3.puff; pm.size = e.ground ? 260 : 320; pm.sizeAttenuation = true; pm.blending = THREE.NormalBlending;
-      pm.color = new THREE.Color(warm ? (e.ground ? '#f6c8a8' : '#f2ece6') : '#b8c6d4'); pm.opacity = (warm ? 0.26 : 0.16) * fade; pm.needsUpdate = true;
+      pm.color = new THREE.Color(warm ? (e.ground ? '#8a5a3c' : '#6b6560') : '#8796a8'); pm.opacity = (warm ? 0.22 : 0.15) * fade; pm.needsUpdate = true;
     } else if (ST === 'tubo') {
       const seg = 24, step = 150, verts = [], idx = []; let nr = 0;
       for (let d = 30; d <= C.total; d += step) { const r = ring(d, 1, seg); r.forEach(v => verts.push(v.x, v.y, v.z)); nr++; }
       for (let rI = 0; rI < nr - 1; rI++) for (let k = 0; k < seg; k++) { const a = rI * (seg + 1) + k, b = a + seg + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
       const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3)); tg.setIndex(idx);
-      P3.dyn.add(new THREE.Mesh(tg, new THREE.MeshBasicMaterial({color: base, transparent: true, opacity: (warm ? 0.38 : 0.2) * fade, side: THREE.DoubleSide, depthWrite: false})));
-      lines(ringsAt(450, 1, seg), warm ? '#ffe2cc' : '#d6e2ee', 0.9, false);
-      pm.map = P3.puff; pm.size = 70; pm.blending = THREE.AdditiveBlending; pm.color = new THREE.Color('#ffffff'); pm.opacity = 0.55 * fade; pm.needsUpdate = true;
+      P3.dyn.add(new THREE.Mesh(tg, new THREE.MeshBasicMaterial({color: base, transparent: true, opacity: (warm ? 0.42 : 0.22) * fade, side: THREE.DoubleSide, depthWrite: false})));
+      lines(ringsAt(450, 1, seg), warm ? '#9c3608' : '#54667a', 0.8, false);
+      pm.map = P3.puff; pm.size = 70; pm.blending = THREE.NormalBlending; pm.color = new THREE.Color(warm ? '#7a2e06' : '#54667a'); pm.opacity = 0.35 * fade; pm.needsUpdate = true;
     } else if (ST === 'capas') {
-      if (warm) { lines(ringsAt(110, 0.5, 18), '#ffe08a', 0.95, true); lines(ringsAt(110, 1, 22), '#ff7a45', 0.75, true); lines(ringsAt(160, 2, 26), '#c2304a', 0.45, true); }
-      else { lines(ringsAt(130, 0.5, 18), '#e6f0f8', 0.7, true); lines(ringsAt(160, 1, 22), '#9fb3c8', 0.45, true); }
+      if (warm) { lines(ringsAt(110, 0.5, 18), '#a61e4d', 0.95, false); lines(ringsAt(110, 1, 22), '#e8590c', 0.75, false); lines(ringsAt(160, 2, 26), '#f59f00', 0.5, false); }
+      else { lines(ringsAt(130, 0.5, 18), '#495a6e', 0.7, false); lines(ringsAt(160, 1, 22), '#8796a8', 0.45, false); }
     } else if (ST === 'estelas') {
       lines(ringsAt(600, 1, 20), base, 0.35, false);
-      tm.color = new THREE.Color(warm ? (e.ground ? '#ffb07a' : '#fff1e0') : '#b8c6d4'); tm.opacity = (warm ? 0.85 : 0.45) * fade; tm.needsUpdate = true;
+      tm.color = new THREE.Color(warm ? (e.ground ? '#c2410c' : '#7a2e06') : '#6b7d90'); tm.opacity = (warm ? 0.8 : 0.45) * fade; tm.blending = THREE.NormalBlending; tm.needsUpdate = true;
     }
   }
-  P3.foot.material.opacity = ST === 'humo' ? 0.7 : 0.55; P3.foot.material.needsUpdate = true;
+  P3.foot.material.opacity = 1; P3.foot.material.needsUpdate = true;
   p3hud();
 }
 function p3path(pts) {
