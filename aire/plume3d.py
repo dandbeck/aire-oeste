@@ -170,6 +170,14 @@ def build(panel, store: Path, at: pd.Timestamp, dem_path: Path, fits: dict | Non
            "h": e.h, "known": e.known_height, "ground": e.h < 30, "w": round(weights[e.key], 3)} for e in plume.EMITTERS]
     st = [{"key": s.key, "name": s.name, "x": xy(s.lat, s.lon)[0], "y": xy(s.lat, s.lon)[1]} for s in STATIONS
           if s.key in panel]
-    places = [{"name": n, "x": xy(a, b)[0], "y": xy(a, b)[1]} for n, a, b in PLACES]
-    return {"terrain": ter, "emitters": em, "stations": st, "places": places, "frames": frames,
+    places = [{"name": n, "x": xy(a, b)[0], "y": xy(a, b)[1], "big": True} for n, a, b in PLACES]
+    landmarks = []
+    ml = Path(dem_path).parent / "maplabels.json"
+    if ml.exists():
+        lab = json.loads(ml.read_text())
+        places, landmarks = lab["places"], lab["landmarks"]
+    bm = Path(dem_path).parent / "basemap_meta.json"
+    basemap = json.loads(bm.read_text()) if bm.exists() else None
+    return {"terrain": ter, "emitters": em, "stations": st, "places": places, "landmarks": landmarks,
+            "basemap": basemap, "frames": frames,
             "now_index": next(i for i, f in enumerate(frames) if f["k"] >= 0)}

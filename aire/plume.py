@@ -42,12 +42,13 @@ class Emitter:
 
 
 EMITTERS = [
-    Emitter("abono2", "abono", "Aboño 2 (gas)", 43.5572, -5.7365, 225, 400, 0, known_height=True),
-    Emitter("abono1", "abono", "Aboño 1 (carbón)", 43.5572, -5.7365, 175, 300, 0, known_height=True),
+    # positions and heights from OpenStreetMap (man_made=chimney, height tags) unless marked ASSUMED
+    Emitter("abono2", "abono", "Aboño, chimenea principal (225 m)", 43.55359, -5.72181, 225, 400, 0, known_height=True),
+    Emitter("abono1", "abono", "Aboño 1 (carbón, >175 m)", 43.55233, -5.72292, 175, 300, 0, known_height=True),
     Emitter("cemento", "abono", "Cementera de Aboño (horno, ASSUMED 70 m)", 43.5604, -5.7226, 70, 60, 0),
-    Emitter("sinter", "siderurgia", "Siderurgia: chimeneas (ASSUMED 60 m)", 43.5245, -5.7200, 60, 120, 0),
+    Emitter("sinter", "siderurgia", "Siderurgia: chimeneas de 130 m", 43.52692, -5.72780, 130, 120, 0, known_height=True),
     Emitter("fugitivo", "siderurgia", "Siderurgia: baterías y patios (ras de suelo)", 43.5245, -5.7200, 15, 0, 150),
-    Emitter("musel", "musel", "El Musel: pilas de graneles (ras de suelo)", 43.558, -5.708, 5, 0, 200, wind_erosion=True),
+    Emitter("musel", "musel", "EBHISA: pilas de graneles (ras de suelo)", 43.5674, -5.6907, 5, 0, 250, wind_erosion=True),
 ]
 
 # Briggs (1973) rural dispersion coefficients: (ay, az, bz_coef, bz_pow) per class

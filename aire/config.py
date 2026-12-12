@@ -59,13 +59,16 @@ SOURCES = [
     # Steelworks: the plant fills the Veriña valley (published plant point 43.525092,-5.731926). The point used
     # here sits on the plant's eastern side, where the 2026 station data triangulate the SO2/PM10 source.
     Source("siderurgia", "Siderurgia (valle de Veriña)", "Steelworks (Veriña valley)", 43.5245, -5.7200, 16,
-           {"PM10": 0.8, "PM25": 0.7, "BEN": 1.0, "SO2": 1.0, "NO2": 0.3}, verify=False),
-    Source("musel", "Terminal de graneles (El Musel)", "Bulk terminal (El Musel)", 43.558, -5.708, 10,
+           {"PM10": 0.8, "PM25": 0.7, "BEN": 1.0, "SO2": 1.0, "NO2": 0.3}, verify=False,
+           stacks_m=(130, 130)),   # two 130 m chimneys mapped in OpenStreetMap inside the Acería de Veriña site
+    # EBHISA bulk terminal, centroid of its OpenStreetMap outline (NE side of El Musel)
+    Source("musel", "Terminal de graneles (EBHISA, El Musel)", "Bulk terminal (EBHISA, El Musel)", 43.5674, -5.6907, 10,
            {"PM10": 0.85, "PM25": 0.35, "BEN": 0.05, "SO2": 0.05, "NO2": 0.1}, wind_erosion=True),
     # Aboño: unit 2 runs on gas and steelworks gases since July 2025; unit 1 (coal) runs limited hours.
-    Source("abono", "Zona de Aboño (térmica y cementera)", "Aboño zone (power & cement)", 43.554, -5.732, 8,
+    # Aboño power station (OSM outline centroid) and the cement plant next to it
+    Source("abono", "Zona de Aboño (térmica y cementera)", "Aboño zone (power & cement)", 43.5530, -5.7225, 8,
            {"PM10": 0.45, "PM25": 0.4, "BEN": 0.05, "SO2": 0.6, "NO2": 0.6}, tall_stack=True,
-           stacks_m=(175, 225)),   # Aboño 1 (coal) "more than 175 m"; Aboño 2 (gas) 225 m, unofficial
+           stacks_m=(175, 225)),   # Aboño 1 (coal) >175 m (press); main stack 225 m (press + OpenStreetMap height tag)
 ]
 SOURCE_BY_KEY = {s.key: s for s in SOURCES}
 

@@ -200,6 +200,11 @@ def write(payload, ep: pd.DataFrame, out: Path):
     blob = json.dumps(payload, ensure_ascii=False, default=str).replace("</", "<\\/")
     html = env.get_template("index.html.j2").render(data=blob, simulated=payload["simulated"])
     (out / "index.html").write_text(html, encoding="utf-8")
+    import shutil
+    for fn in ("basemap.jpg", "buildings.bin"):
+        src = ROOT / "data" / "reference" / fn
+        if src.exists():
+            shutil.copyfile(src, out / "data" / fn)
     (out / "data" / "now.json").write_text(json.dumps(payload["now"], ensure_ascii=False, default=str, indent=1))
     (out / "data" / "episodes.json").write_text(json.dumps(payload["episodes"], ensure_ascii=False, default=str))
     e = ep.copy()

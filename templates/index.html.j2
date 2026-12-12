@@ -204,13 +204,13 @@ select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius
 .p3key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin-top:10px}
 .p3key i{display:inline-block;width:22px;height:3px;margin-right:6px;vertical-align:4px}
 .p3load{position:absolute;inset:0;display:grid;place-items:center;color:#5f6368;font-size:15px}
-@media(max-width:700px){.p3styles{top:auto;bottom:122px;left:12px;right:12px;flex-wrap:wrap}.p3views{bottom:auto;top:auto;flex-direction:row;flex-wrap:wrap;right:12px;left:12px;bottom:76px}.p3views button{min-height:36px;font-size:13px}.p3hud .p3card:nth-child(n+2){display:none}.p3card b{font-size:17px}}
+@media(max-width:700px){.p3styles{top:auto;bottom:124px;left:12px;right:12px;flex-wrap:nowrap}.p3styles button{flex:1 1 0;min-width:0}.p3views{bottom:auto;top:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;right:12px;left:12px;bottom:76px;padding-bottom:2px}.p3views::-webkit-scrollbar{display:none}.p3views button{min-height:36px;font-size:13px;flex:none;white-space:nowrap}.p3hud .p3card:nth-child(n+2){display:none}.p3card b{font-size:17px}}
 </style>
 <section class="view band" id="v-penacho">
  <div class="wrap">
   <div class="p3head">
    <h2><span class="es">El penacho, ahora y en las próximas 24 horas</span><span class="en">The plume, now and over the next 24 hours</span></h2>
-   <p class="small mute" style="max-width:52ch;margin:0"><span class="es">Calculado con el modelo de penachos: viento medido en El Lauredal (pasado) o previsto (futuro), estabilidad y techo de la capa de mezcla. Arrastra para girar; relieve ×2.</span><span class="en">Computed with the plume model: wind measured at El Lauredal (past) or forecast (future), stability and mixing-layer top. Drag to rotate; relief ×2.</span></p>
+   <p class="small mute" style="max-width:52ch;margin:0"><span class="es">Calculado con el modelo de penachos: viento medido en El Lauredal (pasado) o previsto (futuro), estabilidad y techo de la capa de mezcla. Arrastra para girar; relieve ×1,5.</span><span class="en">Computed with the plume model: wind measured at El Lauredal (past) or forecast (future), stability and mixing-layer top. Drag to rotate; relief ×1.5.</span></p>
   </div>
   <div class="p3wrap">
    <div id="p3"></div>
@@ -227,9 +227,9 @@ select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius
   <div class="p3key">
    <span><i style="background:#e8590c"></i><span class="es">Penacho que llega al suelo</span><span class="en">Plume reaching the ground</span></span>
    <span><i style="background:#7f93a8"></i><span class="es">Penacho por encima de la capa de mezcla (no baja)</span><span class="en">Plume above the mixing layer (stays aloft)</span></span>
-   <span><i style="background:#1a73e8"></i><span class="es">Techo de la capa de mezcla</span><span class="en">Mixing-layer top</span></span>
+   <span><i style="background:#7c4dff"></i><span class="es">Techo de la capa de mezcla</span><span class="en">Mixing-layer top</span></span>
    <span><i style="background:linear-gradient(90deg,#ffe8cc,#d9480f)"></i><span class="es">Huella a ras de suelo (relativa)</span><span class="en">Ground-level footprint (relative)</span></span>
-   <span class="mute"><span class="es">Es un modelo, no una observación. Las alturas de las chimeneas de la siderurgia son supuestas.</span><span class="en">This is a model, not an observation. Steelworks stack heights are assumed.</span></span>
+   <span class="mute"><span class="es">Es un modelo, no una observación. Mapa y alturas de chimeneas: OpenStreetMap.</span><span class="en">This is a model, not an observation. Map and stack heights: OpenStreetMap.</span></span>
   </div>
  </div>
 </section>
@@ -497,7 +497,7 @@ function renderValid() {
   if (pm) {
     const f = x => x == null ? '—' : x.toFixed(2);
     const emName = k => ((v.plume_emitters || []).find(e => e.key === k) || {name: k}).name;
-    h += `<h3>${L('Modelo de penachos (física)', 'Plume model (physics)')}</h3><p>${L('Un modelo gaussiano de penachos calcula, hora a hora, cuánto llegaría a cada estación desde cada foco con el viento medido, la estabilidad del aire y la altura de la capa de mezcla. Alturas conocidas: Aboño 1, más de 175 m; Aboño 2, 225 m. Las demás son supuestas. La fuerza de cada foco se ajusta con los datos de enero a agosto y se prueba en septiembre–diciembre. R² = parte de la variación hora a hora (o en bloques de 6 h) que explica el modelo dentro de cada estación.', 'A Gaussian plume model computes, hour by hour, how much would reach each station from each emission point given the measured wind, air stability and mixing height. Known heights: Aboño 1, more than 175 m; Aboño 2, 225 m. The others are assumed. Each point\'s strength is fitted on January–August data and tested on September–December. R² = share of the hour-to-hour (or 6-hour) variation the model explains within each station.')}</p>`;
+    h += `<h3>${L('Modelo de penachos (física)', 'Plume model (physics)')}</h3><p>${L('Un modelo gaussiano de penachos calcula, hora a hora, cuánto llegaría a cada estación desde cada foco con el viento medido, la estabilidad del aire y la altura de la capa de mezcla. Alturas y posiciones de OpenStreetMap: Aboño, 175 m y 225 m; siderurgia, dos chimeneas de 130 m. Supuestas: cementera 70 m, emisiones difusas de la siderurgia 15 m, pilas de graneles de EBHISA 5 m. La fuerza de cada foco se ajusta con los datos de enero a agosto y se prueba en septiembre–diciembre. R² = parte de la variación hora a hora (o en bloques de 6 h) que explica el modelo dentro de cada estación.', 'A Gaussian plume model computes, hour by hour, how much would reach each station from each emission point given the measured wind, air stability and mixing height. Heights and positions from OpenStreetMap: Aboño, 175 m and 225 m; steelworks, two 130 m stacks. Assumed: cement kiln 70 m, steelworks fugitive emissions 15 m, EBHISA bulk piles 5 m. Each point\'s strength is fitted on January–August data and tested on September–December. R² = share of the hour-to-hour (or 6-hour) variation the model explains within each station.')}</p>`;
     h += `<div class="scroll"><table class="vt"><thead><tr><th>${L('Contaminante','Pollutant')}</th><th>${L('Estación','Station')}</th><th>R² 1 h</th><th>R² 6 h</th><th>${L('Foco principal en el modelo','Main point in the model')}</th></tr></thead><tbody>` +
       Object.entries(pm).flatMap(([p, r]) => Object.entries(r.stations).map(([s, x]) => { const top = Object.entries(x.share).sort((a, b) => b[1] - a[1])[0]; return `<tr><td>${esc(pl(p))}</td><td>${esc(stName(s))}</td><td class="n">${f(x.r2_test)}</td><td class="n">${f(x.r2_test_6h)}</td><td>${top && top[1] > 0 ? esc(emName(top[0])) + ' ' + Math.round(top[1]*100) + '%' : '—'}</td></tr>`; })).join('') + '</tbody></table></div>';
     h += `<p>${L('Lo que dice: los penachos de las chimeneas altas de Aboño no explican el SO₂ de ninguna estación; sueltan el humo demasiado alto. Lo que mejor encaja es una emisión baja en la siderurgia. La capacidad del modelo es modesta (R² de hasta 0,15 en 6 h) porque no se conocen las emisiones hora a hora ni las alturas de las chimeneas del sínter y de las baterías.', 'What it says: the plumes from Aboño\'s tall stacks do not explain SO₂ at any station; they release too high. The best fit is a low-level emission at the steelworks. The model\'s skill is modest (R² up to 0.15 at 6 h) because hourly emissions and the sinter and coke-oven stack heights are unknown.')}</p>`;
@@ -540,17 +540,19 @@ async function openPlume() {
     p3init(); P3.ready = true; document.getElementById('p3load').style.display = 'none';
   } catch (e) { document.getElementById('p3load').textContent = L('No se pudo cargar la vista 3D.', 'Could not load the 3D view.'); }
 }
-const VZ = 2;
+const VZ = 1.5;
 function b64f32(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Float32Array(u.buffer); }
 function b64u8(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
 function P(x, y, z) { return new THREE.Vector3(x, z * VZ, -y); }
-function label(text, size, color, bg) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'), f = 600 + ' ' + 40 + 'px Archivo, sans-serif';
-  g.font = f; const w = Math.ceil(g.measureText(text).width) + 24; c.width = w; c.height = 60;
-  g.font = f; if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, 60); } g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(text, 12, 32); g.fillStyle = color; g.fillText(text, 12, 32);
+function label(text, size, color, bg, dot) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), f = 600 + ' ' + 40 + 'px Archivo, sans-serif', off = dot ? 44 : 12;
+  g.font = f; const w = Math.ceil(g.measureText(text).width) + 24 + (dot ? 32 : 0); c.width = w; c.height = 60;
+  g.font = f; if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, 60); } g.textBaseline = 'middle'; g.lineJoin = 'round';
+  if (dot) { g.beginPath(); g.arc(24, 31, 15, 0, 2 * Math.PI); g.fillStyle = '#ffffff'; g.fill(); g.beginPath(); g.arc(24, 31, 11, 0, 2 * Math.PI); g.fillStyle = dot; g.fill(); }
+  g.lineWidth = 9; g.strokeStyle = 'rgba(255,255,255,.95)'; g.strokeText(text, off, 32); g.fillStyle = color; g.fillText(text, off, 32);
   const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: t, depthTest: false, transparent: true, sizeAttenuation: false}));
-  const k = size / 2600; sp.scale.set(k * w / 60, k, 1); sp.renderOrder = 10; return sp;
+  const k = size / 2600; sp.scale.set(k * w / 60, k, 1); sp.renderOrder = 10; if (dot) sp.center.set(24 / w, 0.5); return sp;
 }
 function p3init() {
   const Q = D.plume3d, T = Q.terrain, el = document.getElementById('p3');
@@ -559,31 +561,29 @@ function p3init() {
   S.add(new THREE.HemisphereLight('#ffffff', '#a8b39e', 0.62)); const sun = new THREE.DirectionalLight('#fff8ec', 0.42); sun.position.set(-4000, 6000, 3000); S.add(sun);
   const C = new THREE.PerspectiveCamera(50, 1, 5, 60000);
   const O = new THREE.OrbitControls(C, R.domElement); O.enableDamping = true; O.maxPolarAngle = Math.PI * 0.495;
-  Object.assign(P3, {Q, T, R, S, C, O, el});
+  Object.assign(P3, {Q, T, R, S, C, O, el, lod: [], tick: 0});
   const Z = b64f32(T.z), nx = T.nx, ny = T.ny; P3.Z = Z;
-  P3.ground = (x, y) => { const i = Math.round((x - T.x0) / T.dx), j = Math.round((y - T.y0) / T.dy); if (i < 0 || j < 0 || i >= nx || j >= ny) return 0; return Math.max(0, Z[j * nx + i]); };
-  // terrain: shaded map surface (land creams/greens, sea blue), faint grid, crisp coastline
+  P3.ground = (x, y) => { const fi = (x - T.x0) / T.dx, fj = (y - T.y0) / T.dy, i = Math.floor(fi), j = Math.floor(fj); if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return 0; const a = fi - i, b = fj - j, z = (ii, jj) => Math.max(0, Z[jj * nx + ii]); return z(i, j) * (1 - a) * (1 - b) + z(i + 1, j) * a * (1 - b) + z(i, j + 1) * (1 - a) * b + z(i + 1, j + 1) * a * b; };
+  // terrain: OpenStreetMap base map draped on the relief (falls back to elevation colours if the image fails)
   const vx = (i, j) => { const z = Z[j * nx + i]; return [T.x0 + i * T.dx, T.y0 + j * T.dy, Math.max(0, z), z <= 0.5]; };
-  const mp = [], mc = [], mi = [];
-  const ramp = z => { const st = [[0, '#f1efe8'], [30, '#eef0e2'], [80, '#e1ebd4'], [150, '#d2e3c3'], [260, '#c2d8b0']]; for (let k = 1; k < st.length; k++) if (z <= st[k][0]) { const t = (z - st[k - 1][0]) / (st[k][0] - st[k - 1][0]); return new THREE.Color(st[k - 1][1]).lerp(new THREE.Color(st[k][1]), t); } return new THREE.Color(st[st.length - 1][1]); };
-  const seaC = new THREE.Color('#aadaff');
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = vx(i, j), p = P(v[0], v[1], v[2]); mp.push(p.x, p.y, p.z); const c = v[3] ? seaC : ramp(v[2]); mc.push(c.r, c.g, c.b); }
-  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a2 = j * nx + i; mi.push(a2, a2 + nx, a2 + 1, a2 + 1, a2 + nx, a2 + nx + 1); }
-  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.setAttribute('color', new THREE.Float32BufferAttribute(mc, 3)); mg.setIndex(mi); mg.computeVertexNormals();
-  S.add(new THREE.Mesh(mg, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide})));
-  const gl = [];
-  for (let j = 0; j < ny; j += 4) for (let i = 0; i < nx - 1; i++) { const a2 = vx(i, j), b2 = vx(i + 1, j); if (a2[3] && b2[3]) continue; gl.push(P(a2[0], a2[1], a2[2] + 3), P(b2[0], b2[1], b2[2] + 3)); }
-  for (let i = 0; i < nx; i += 4) for (let j = 0; j < ny - 1; j++) { const a2 = vx(i, j), b2 = vx(i, j + 1); if (a2[3] && b2[3]) continue; gl.push(P(a2[0], a2[1], a2[2] + 3), P(b2[0], b2[1], b2[2] + 3)); }
-  S.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gl), new THREE.LineBasicMaterial({color: '#9aa79a', transparent: true, opacity: 0.22})));
-  // coastline (marching squares on the 0.5 m contour)
-  const cl = [], zc = (i, j) => Z[j * nx + i] - 0.5, X = i => T.x0 + i * T.dx, Y = j => T.y0 + j * T.dy;
-  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const c = [zc(i, j), zc(i + 1, j), zc(i + 1, j + 1), zc(i, j + 1)], pts = [];
-    const E = [[0, 1, X(i), Y(j), X(i + 1), Y(j)], [1, 2, X(i + 1), Y(j), X(i + 1), Y(j + 1)], [2, 3, X(i + 1), Y(j + 1), X(i), Y(j + 1)], [3, 0, X(i), Y(j + 1), X(i), Y(j)]];
-    for (const [a2, b2, x1, y1, x2, y2] of E) if ((c[a2] > 0) !== (c[b2] > 0)) { const t = c[a2] / (c[a2] - c[b2]); pts.push(P(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 4)); }
-    if (pts.length >= 2) cl.push(pts[0], pts[1]); if (pts.length === 4) cl.push(pts[2], pts[3]);
+  const BM = Q.basemap, mp = [], uv = [], mi = [], mc = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const v = vx(i, j), p = P(v[0], v[1], v[2]); mp.push(p.x, p.y, p.z);
+    if (BM) uv.push((v[0] - BM.x0) / (BM.x1 - BM.x0), (v[1] - BM.y0) / (BM.y1 - BM.y0));
+    const c = v[3] ? new THREE.Color('#aadaff') : new THREE.Color('#f2efe9'); mc.push(c.r, c.g, c.b);
   }
-  S.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cl), new THREE.LineBasicMaterial({color: '#5b9bd5'})));
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a2 = j * nx + i; mi.push(a2, a2 + 1, a2 + nx, a2 + 1, a2 + nx + 1, a2 + nx); }
+  const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.setIndex(mi); mg.computeVertexNormals();
+  if (BM) mg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  mg.setAttribute('color', new THREE.Float32BufferAttribute(mc, 3));
+  const tmat = new THREE.MeshLambertMaterial({vertexColors: true});
+  const terr = new THREE.Mesh(mg, tmat); S.add(terr);
+  if (BM) new THREE.TextureLoader().load('data/basemap.jpg', tx => {
+    tx.anisotropy = R.capabilities.getMaxAnisotropy();
+    terr.material = new THREE.MeshLambertMaterial({map: tx}); P3.mapOK = true;
+  });
+  // 3D buildings from OpenStreetMap footprints
+  fetch('data/buildings.bin').then(r => r.ok ? r.arrayBuffer() : null).then(buf => { if (buf) p3buildings(buf); }).catch(() => {});
   // footprint overlay (orange wash with alpha)
   const fp = [], idx = [];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = vx(i, j), p = P(v[0], v[1], v[2] + 4); fp.push(p.x, p.y, p.z); }
@@ -598,15 +598,17 @@ function p3init() {
     const lg = new THREE.BufferGeometry().setFromPoints([P(e.x, e.y, g0), P(e.x, e.y, g0 + Math.max(e.h, 8))]);
     S.add(new THREE.Line(lg, new THREE.LineBasicMaterial({color: e.ground ? '#b3420a' : '#3c4043'})));
     if (['abono2', 'sinter', 'musel', 'fugitivo'].includes(e.key)) {
-      const lb = label(e.key === 'fugitivo' ? L('Siderurgia (suelo)', 'Steelworks (ground)') : e.key === 'sinter' ? L('Siderurgia 60 m*', 'Steelworks 60 m*') : e.key === 'abono2' ? L('Aboño 175–225 m', 'Aboño 175–225 m') : 'El Musel', 95, '#202124');
-      lb.position.copy(P(e.x + (e.key === 'fugitivo' ? -700 : 0), e.y + (e.key === 'fugitivo' ? -500 : 0), g0 + Math.max(e.h, 8) + (e.key === 'sinter' ? 260 : 60))); S.add(lb);
+      const lb = label(e.key === 'fugitivo' ? L('Siderurgia: emisiones a ras de suelo', 'Steelworks: ground-level emissions') : e.key === 'sinter' ? L('Chimeneas siderurgia 130 m', 'Steelworks stacks 130 m') : e.key === 'abono2' ? L('Chimeneas Aboño 175–225 m', 'Aboño stacks 175–225 m') : L('EBHISA (graneles)', 'EBHISA (bulk)'), 82, '#202124');
+      lb.position.copy(P(e.x + (e.key === 'fugitivo' ? -700 : 0), e.y + (e.key === 'fugitivo' ? -500 : 0), g0 + Math.max(e.h, 8) + (e.key === 'sinter' ? 260 : 60))); S.add(lb); P3.lod.push([lb, 1e9, e.key === 'fugitivo' ? 1 : 0]);
     }
   }
   for (const s of Q.stations) {
     const g0 = P3.ground(s.x, s.y);
     S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(s.x, s.y, g0), P(s.x, s.y, g0 + 30)]), new THREE.LineBasicMaterial({color: '#0b7285'})));
   }
-  for (const pl of Q.places.filter(p => !['Aboño', 'El Musel', 'Veriña'].includes(p.name))) { const lb = label(pl.name, 90, '#3c4043'); lb.position.copy(P(pl.x, pl.y, P3.ground(pl.x, pl.y) + 120)); S.add(lb); }
+  for (const pl of Q.places) { const lb = label(pl.name, pl.big ? 92 : 78, pl.big ? '#3c4043' : '#5f6368'); lb.position.copy(P(pl.x, pl.y, P3.ground(pl.x, pl.y) + 90)); S.add(lb); P3.lod.push([lb, pl.big ? 1e9 : 9000, pl.big ? 2 : 4]); }
+  const KC = {beach: '#e8a400', stadium: '#188038', marina: '#1a73e8', station: '#5f6368', museum: '#c5221f', viewpoint: '#9334e6', plant: '#8d4e5a'};
+  for (const m of (Q.landmarks || []).filter(m => m.kind !== 'plant')) { const lb = label(m.name, 72, '#202124', null, KC[m.kind] || '#5f6368'); lb.position.copy(P(m.x, m.y, P3.ground(m.x, m.y) + 60)); S.add(lb); P3.lod.push([lb, 7000, 3]); }
   const nlab = label('N ↑', 120, '#202124'); nlab.position.copy(P(0, T.y0 + T.dy * (ny - 1) + 300, 200)); S.add(nlab);
   // dynamic layers
   P3.dyn = new THREE.Group(); S.add(P3.dyn);
@@ -625,19 +627,59 @@ function p3init() {
   const sb = document.getElementById('p3styles');
   sb.innerHTML = STY.map(([k, t]) => `<button data-s="${k}" aria-pressed="${k === P3.style}">${esc(t)}</button>`).join('');
   sb.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) p3style(b.dataset.s); });
-  window.__p3 = {style: k => p3style(k), frame: i => { document.getElementById('p3t').value = i; p3frame(i); }, view: k => p3view(k), frames: () => Q.frames.map(f => [f.ws10, f.wd10])};
+  window.__p3 = {style: k => p3style(k), frame: i => { document.getElementById('p3t').value = i; p3frame(i); }, view: k => p3view(k), frames: () => Q.frames.map(f => [f.ws10, f.wd10]), state: () => ({map: !!P3.mapOK, bld: !!P3.bld})};
   // controls
   const sl = document.getElementById('p3t'); sl.max = Q.frames.length - 1; sl.value = Q.now_index;
   sl.addEventListener('input', () => p3frame(+sl.value));
   const play = document.getElementById('p3play');
   play.addEventListener('click', () => { P3.playing = !P3.playing; play.textContent = P3.playing ? '❚❚' : '▶'; P3.last = performance.now(); });
-  const VIEWS3 = [['general', L('General', 'Overview')], ['calzada', L('Desde La Calzada', 'From La Calzada')], ['jove', L('Desde Jove', 'From Jove')], ['centro', L('Desde el Centro', 'From the centre')], ['cenital', L('Desde arriba', 'From above')]];
+  const VIEWS3 = [['general', L('General', 'Overview')], ['calzada', L('Desde La Calzada', 'From La Calzada')], ['jove', L('Desde Jove', 'From Jove')], ['centro', L('Desde El Llano', 'From El Llano')], ['cenital', L('Desde arriba', 'From above')]];
   document.getElementById('p3views').innerHTML = VIEWS3.map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === 'general'}">${esc(t)}</button>`).join('');
   document.getElementById('p3views').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; p3view(b.dataset.k); document.querySelectorAll('#p3views button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   const ro3 = new ResizeObserver(p3resize); ro3.observe(el);
   p3view('general'); p3resize(); p3frame(Q.now_index);
-  const loop = t => { requestAnimationFrame(loop); if (P3.playing && t - (P3.last || 0) > 1100) { P3.last = t; const n = (P3.i + 1) % Q.frames.length; sl.value = n; p3frame(n); } p3particles(t); O.update(); R.render(S, C); };
+  const loop = t => { requestAnimationFrame(loop); if (P3.playing && t - (P3.last || 0) > 1100) { P3.last = t; const n = (P3.i + 1) % Q.frames.length; sl.value = n; p3frame(n); } p3particles(t); O.update(); if (!(P3.tick++ % 6)) p3declutter(); R.render(S, C); };
   requestAnimationFrame(loop);
+}
+function p3buildings(buf) {
+  const dv = new DataView(buf), n = dv.getUint32(0, true); let o = 4;
+  const H = new Uint16Array(buf, o, n); o += 2 * n; const N = new Uint16Array(buf, o, n); o += 2 * n;
+  const XY = new Int16Array(buf.slice(o));
+  const pos = [], col = [], wall = new THREE.Color('#e2dcd2'), roof = new THREE.Color('#f4f1ec');
+  let k = 0;
+  for (let b = 0; b < n; b++) {
+    const m = N[b], pts = [];
+    let cx = 0, cy = 0;
+    for (let q = 0; q < m; q++) { const x = XY[2 * (k + q)] / 2, y = XY[2 * (k + q) + 1] / 2; pts.push([x, y]); cx += x; cy += y; }
+    k += m; cx /= m; cy /= m;
+    const g0 = P3.ground(cx, cy), top = g0 + H[b] / 10, bot = g0 - 4;
+    for (let q = 0; q < m; q++) {
+      const a = pts[q], c = pts[(q + 1) % m];
+      const A = P(a[0], a[1], bot), B = P(c[0], c[1], bot), Cc = P(c[0], c[1], top), D = P(a[0], a[1], top);
+      pos.push(A.x, A.y, A.z, B.x, B.y, B.z, Cc.x, Cc.y, Cc.z, A.x, A.y, A.z, Cc.x, Cc.y, Cc.z, D.x, D.y, D.z);
+      for (let r = 0; r < 6; r++) col.push(wall.r, wall.g, wall.b);
+    }
+    const tri = THREE.ShapeUtils.triangulateShape(pts.map(p => new THREE.Vector2(p[0], p[1])), []);
+    for (const t of tri) for (const ix of t) { const v = P(pts[ix][0], pts[ix][1], top); pos.push(v.x, v.y, v.z); col.push(roof.r, roof.g, roof.b); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide, emissive: new THREE.Color('#5d5850')}));
+  P3.S.add(mesh); P3.bld = mesh;
+}
+function p3declutter() {
+  const {C, R, lod} = P3; if (!lod.length) return;
+  const W = R.domElement.clientWidth, H = R.domElement.clientHeight, f = H / 2 / Math.tan(C.fov * Math.PI / 360), boxes = [];
+  const order = lod.slice().sort((a, b) => a[2] - b[2]), v = new THREE.Vector3();
+  for (const [sp, maxd, pr] of order) {
+    const d = C.position.distanceTo(sp.position);
+    if (d > maxd) { sp.visible = false; continue; }
+    v.copy(sp.position).project(C);
+    if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { sp.visible = false; continue; }
+    const h = sp.scale.y * f * 2 / 2, w = sp.scale.x * f * 2 / 2, cx = (v.x + 1) / 2 * W, cy = (1 - v.y) / 2 * H;
+    const x0 = cx - w * sp.center.x, x1 = x0 + w, y0 = cy - h * 0.38, y1 = cy + h * 0.38;
+    const hit = boxes.some(b => x0 < b[2] && x1 > b[0] && y0 < b[3] && y1 > b[1]);
+    sp.visible = !hit; if (!hit) boxes.push([x0 - 4, y0 - 2, x1 + 4, y1 + 2]);
+  }
 }
 function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
 function p3resize() { if (!P3.R) return; const w = P3.el.clientWidth, h = P3.el.clientHeight; P3.R.setSize(w, h); P3.C.aspect = w / h; P3.C.fov = w / h < 0.8 ? 72 : 50; P3.C.updateProjectionMatrix(); }
@@ -664,8 +706,8 @@ function p3frame(i) {
     const T = P3.T, gx = T.x0 + T.dx * (T.nx - 1), gy = T.y0 + T.dy * (T.ny - 1), pts = [];
     for (let x = T.x0; x <= gx; x += 1000) pts.push(P(x, T.y0, f.blh), P(x, gy, f.blh));
     for (let y = T.y0; y <= gy; y += 1000) pts.push(P(T.x0, y, f.blh), P(gx, y, f.blh));
-    P3.dyn.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: '#1a73e8', transparent: true, opacity: 0.25})));
-    const lb = label(L('Techo de mezcla ', 'Mixing-layer top ') + f.blh + ' m', 85, '#1a73e8'); lb.position.copy(P(T.x0 + 600, gy - 300, f.blh + 40)); P3.dyn.add(lb);
+    P3.dyn.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: '#7c4dff', transparent: true, opacity: 0.22})));
+    const lb = label(L('Techo de mezcla ', 'Mixing-layer top ') + f.blh + ' m', 80, '#6a3de8'); lb.position.copy(P(T.x0 + 600, gy - 300, f.blh + 40)); P3.dyn.add(lb);
   }
   // plumes, drawn in the chosen style
   const ST = P3.style;
@@ -789,7 +831,7 @@ function p3particles(t) {
 }
 function p3hud() {
   const f = P3.f, Q = P3.Q, T = P3.T, u8 = b64u8(f.foot);
-  const under = Q.places.map(pl => { const i = Math.round((pl.x - T.x0) / T.dx), j = Math.round((pl.y - T.y0) / T.dy); return [pl.name, (i >= 0 && j >= 0 && i < T.nx && j < T.ny) ? u8[j * T.nx + i] : 0]; }).filter(x => x[1] > 150).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
+  const under = Q.places.map(pl => { const i = Math.round((pl.x - T.x0) / T.dx), j = Math.round((pl.y - T.y0) / T.dy); return [pl.name, (i >= 0 && j >= 0 && i < T.nx && j < T.ny) ? u8[j * T.nx + i] : 0]; }).filter(x => x[1] > 90).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0] + (x[1] > 150 ? '' : L(' (borde)', ' (edge)')));
   const cmp = d => { const es = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'], en = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']; const i = Math.round((d % 360) / 22.5) % 16; return L(es[i], en[i]); };
   const cls = (f.plumes.fugitivo || {}).cls || 'D', CL = {A: L('muy inestable', 'very unstable'), B: L('inestable', 'unstable'), C: L('algo inestable', 'slightly unstable'), D: L('neutra', 'neutral'), E: L('estable', 'stable'), F: L('muy estable', 'very stable')};
   const tt = new Date(f.time).toLocaleString(L('es-ES', 'en-GB'), {timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit'});

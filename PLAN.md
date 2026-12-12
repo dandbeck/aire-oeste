@@ -251,3 +251,26 @@ the calibrated plume strengths. The mixing-layer top is drawn as a grid; plumes 
 Camera presets at street level from La Calzada (Avda. Argentina), Jove (El Lauredal) and the centre
 (Constitución), looking at the steelworks, so the view can be compared with what you see outside.
 `aire/plume3d.py` builds the geometry; stability now uses solar elevation (Pasquill-Turner).
+
+## 14. Map, buildings and corrected source positions (13 Dec 2026)
+
+OpenStreetMap extract (`python -m aire osm`, run by the `osm` workflow): 27,032 features, 16,944 buildings.
+`aire/basemap.py` renders, once, a light Google-Maps-style texture (`basemap.jpg`, 4096 px, ~3 m/px): land,
+landuse, parks, beaches, rivers, buildings, rail, roads with casings, and the three plants outlined. The sea
+comes from the OSM coastline (land on the left of each way), not from the terrain model: the 90 m DEM puts
+low-lying parts of the city (Natahoyo, Calzada, the port) at sea level, which made the old view paint them blue.
+It also writes `buildings.bin` (15,830 footprints ≥ 25 m², heights from `height`/`building:levels`, else by
+type) and `maplabels.json` (OSM neighbourhoods, beaches, stations, museums, marinas, viewpoints).
+The 3D view drapes the texture on the relief (now ×1.5), extrudes the buildings, and hides labels that overlap
+or are far away.
+
+OSM confirms and corrects the emission points:
+- Aboño main stack 225 m at 43.5536, -5.7218 (height tag); second stack (Aboño 1) at 43.5523, -5.7229.
+- Steelworks: two 130 m stacks at 43.5261, -5.7279 and 43.5278, -5.7277 (replaces the assumed 60 m).
+- EBHISA bulk terminal centroid 43.5674, -5.6907 (was placed too far west).
+
+Refit with these positions (test months, within-station R²): SO2 Argentina 0.09 / 0.14; benzene El Lauredal
+0.10 / 0.15; PM10 El Lauredal 0.09 / 0.13. NNLS still gives all weight to the low-level steelworks source and
+zero to Aboño, the 130 m stacks and EBHISA. EBHISA's signal shows in the wind roses (PM10 at Castilla and
+Constitución from ~330°) but not in the hourly plume fit, which suggests its dust is episodic (wind-driven,
+ship unloading) rather than a steady emission the fit can pick up.
