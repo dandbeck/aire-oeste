@@ -684,17 +684,29 @@ function p3frame(i) {
       pm.map = P3.puff; pm.size = e.ground ? 260 : 320; pm.sizeAttenuation = true; pm.blending = THREE.NormalBlending;
       pm.color = new THREE.Color(warm ? (e.ground ? '#8a5a3c' : '#6b6560') : '#8796a8'); pm.opacity = (warm ? 0.22 : 0.15) * fade; pm.needsUpdate = true;
     } else if (ST === 'tubo') {
-      // three nested solid tubes: dense core (0.5σ), body (1σ), faint outer skin (2σ); shaded, no ring lines
-      const tube = (sf, color, op, order) => {
-        const seg = 32, step = 70, verts = [], idx = []; let nr = 0;
-        for (let d = 20; d <= C.total; d += step) { const r = ring(d, sf, seg); r.forEach(v => verts.push(v.x, v.y, v.z)); nr++; }
-        for (let rI = 0; rI < nr - 1; rI++) for (let k = 0; k < seg; k++) { const a2 = rI * (seg + 1) + k, b2 = a2 + seg + 1; idx.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1); }
-        const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3)); tg.setIndex(idx); tg.computeVertexNormals();
-        const m = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({color, emissive: color, emissiveIntensity: 0.35, transparent: true, opacity: op * fade, side: THREE.DoubleSide, depthWrite: false}));
+      // Concentric 3D tubes: lit glossy core (0.5σ), rim-lit translucent body (1σ) and skin (2σ),
+      // both cut open along the top so the core shows inside, plus cross-section slices (concentric circles).
+      const pal = warm ? ['#b4161b', '#f06418', '#ffb703'] : ['#4a5d73', '#8196ad', '#c3cfdc'];
+      const shell = (sf, a0, a1, color, op, order) => {
+        const g = p3tube(C, g0, px, py, sf, a0, a1, 40, 45);
+        const m = new THREE.Mesh(g, p3shellMat(color, op * fade, order === 1));
         m.renderOrder = order; P3.dyn.add(m);
       };
-      if (warm) { tube(0.5, '#a61e1e', 0.85, 1); tube(1, '#e8590c', 0.38, 2); tube(2, '#fcc419', 0.16, 3); }
-      else { tube(0.5, '#5c6f84', 0.35, 1); tube(1, '#8fa1b5', 0.16, 2); tube(2, '#d0d9e3', 0.08, 3); }
+      const D2R = Math.PI / 180, low = e.h < 100 && !pl.trapped;
+      if (low) {
+        // ground-level plume: half-domes resting on the ground, height exaggerated so the layers read as volume
+        P3.lift = 0.35;
+        shell(0.5, 0, Math.PI, pal[0], 0.92, 1);
+        shell(1, 0, 50 * D2R, pal[1], 0.45, 2); shell(1, 130 * D2R, Math.PI, pal[1], 0.45, 2);
+        shell(2, 0, 28 * D2R, pal[2], 0.25, 3); shell(2, 152 * D2R, Math.PI, pal[2], 0.25, 3);
+        for (const frac of [0.35, 1]) p3slice(C, g0, px, py, frac * C.total - 5, pal, fade, true);
+        P3.lift = 0;
+      } else {
+        shell(0.5, 0, 2 * Math.PI, pal[0], warm ? 0.92 : 0.6, 1);
+        shell(1, 140 * D2R, 400 * D2R, pal[1], warm ? 0.42 : 0.26, 2);
+        shell(2, 165 * D2R, 375 * D2R, pal[2], warm ? 0.22 : 0.14, 3);
+        for (const frac of [0.35, 1]) p3slice(C, g0, px, py, frac * C.total - 5, pal, fade * (warm ? 1 : 0.6), false);
+      }
       P3.pts[ci].visible = false;
     } else if (ST === 'capas') {
       if (warm) { lines(ringsAt(110, 0.5, 18), '#a61e4d', 0.95, false); lines(ringsAt(110, 1, 22), '#e8590c', 0.75, false); lines(ringsAt(160, 2, 26), '#f59f00', 0.5, false); }
@@ -711,6 +723,44 @@ function p3path(pts) {
   const n = pts.length, D = [0]; for (let k = 1; k < n; k++) D.push(D[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
   const total = D[n - 1] || 1;
   return {total, at(d) { d = Math.max(0, Math.min(total, d)); let s = 1; while (s < n - 1 && D[s] < d) s++; const a = pts[s - 1], b = pts[s], fr = Math.min(1, Math.max(0, (d - D[s - 1]) / ((D[s] - D[s - 1]) || 1))); return [0, 1, 2, 3, 4].map(j => a[j] + (b[j] - a[j]) * fr); }};
+}
+function p3tube(C, g0, px, py, sf, a0, a1, seg, step) {
+  // open or closed elliptical tube along the plume centreline; angle a: 0 = crosswind right, 90° = up
+  const verts = [], idx = []; let nr = 0;
+  for (let d = 15; d <= C.total + 1; d += step) {
+    const p = C.at(Math.min(d, C.total)), ry = Math.min(p[3], 900) * sf, rz = (P3.lift ? Math.max(Math.min(p[4], 400), P3.lift * Math.min(p[3], 900)) : Math.min(p[4], 400)) * sf, zc = P3.lift ? g0 + 2 : g0 + p[2];
+    for (let k = 0; k <= seg; k++) { const a = a0 + (a1 - a0) * k / seg; const v = P(p[0] + px * Math.cos(a) * ry, p[1] + py * Math.cos(a) * ry, Math.max(1, zc + Math.sin(a) * rz)); verts.push(v.x, v.y, v.z); }
+    nr++;
+  }
+  for (let r = 0; r < nr - 1; r++) for (let k = 0; k < seg; k++) { const a = r * (seg + 1) + k, b = a + seg + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+const P3SH = {
+  vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform vec3 uColor; uniform float uOpacity; uniform float uSolid; varying vec3 vN; varying vec3 vV;' +
+    'void main(){ vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 L = normalize(vec3(-0.35, 0.85, 0.4)); float ndv = abs(dot(n, vV));' +
+    ' float rim = pow(1.0 - ndv, 2.2); float dif = 0.38 + 0.62 * max(dot(n, L), 0.0); vec3 h = normalize(L + vV); float spec = pow(max(dot(n, h), 0.0), 48.0);' +
+    ' vec3 c = uColor * dif + vec3(1.0) * spec * (0.25 + 0.35 * uSolid) + uColor * rim * 0.35;' +
+    ' float a = mix(uOpacity * (0.3 + 1.1 * rim), uOpacity, uSolid) + spec * 0.4; gl_FragColor = vec4(c, clamp(a, 0.0, 1.0)); }'
+};
+function p3shellMat(color, opacity, solid) {
+  return new THREE.ShaderMaterial({uniforms: {uColor: {value: new THREE.Color(color)}, uOpacity: {value: opacity}, uSolid: {value: solid ? 1 : 0}},
+    vertexShader: P3SH.vertexShader, fragmentShader: P3SH.fragmentShader, transparent: true, depthWrite: !!solid && opacity > 0.8, side: THREE.DoubleSide});
+}
+function p3slice(C, g0, px, py, d, pal, fade, half) {
+  // cross-section at distance d: filled concentric ellipses (core, body, skin) with dark outlines; half = upper half only
+  const p = C.at(d), seg = 48, zc = half ? g0 + 2 : g0 + p[2], ry = Math.min(p[3], 900), rz = half ? Math.max(Math.min(p[4], 400), 0.35 * ry) : Math.min(p[4], 400), span = half ? Math.PI : 2 * Math.PI;
+  const pt = (a, f) => P(p[0] + px * Math.cos(a) * ry * f, p[1] + py * Math.cos(a) * ry * f, Math.max(1, zc + Math.sin(a) * rz * f));
+  const bands = [[0, 0.5, pal[0], 0.85], [0.5, 1, pal[1], 0.6], [1, 2, pal[2], 0.35]];
+  for (const [r0, r1, col, op] of bands) {
+    const v = [];
+    for (let k = 0; k < seg; k++) { const a = k / seg * span, b = (k + 1) / seg * span; const A0 = pt(a, r0), A1 = pt(a, r1), B0 = pt(b, r0), B1 = pt(b, r1); v.push(A0, A1, B1, A0, B1, B0); }
+    const g = new THREE.BufferGeometry().setFromPoints(v);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: col, transparent: true, opacity: op * fade, side: THREE.DoubleSide, depthWrite: false})); m.renderOrder = 4; P3.dyn.add(m);
+    const ol = []; for (let k = 0; k <= seg; k++) ol.push(pt(k / seg * span, r1));
+    const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ol), new THREE.LineBasicMaterial({color: '#3d1a0a', transparent: true, opacity: 0.55 * fade})); l.renderOrder = 5; P3.dyn.add(l);
+  }
 }
 function p3style(k) {
   P3.style = k; try { localStorage.setItem('aire-p3style', k); } catch (e) {}
