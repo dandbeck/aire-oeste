@@ -51,6 +51,7 @@ class Source:
     fingerprint: dict = field(default_factory=dict)   # pollutant -> typicality 0..1
     tall_stack: bool = False
     wind_erosion: bool = False     # PM emissions grow with wind speed (open piles)
+    stacks_m: tuple = ()           # known chimney heights (m), with sources in PLAN.md section 11
     verify: bool = True
 
 
@@ -63,7 +64,8 @@ SOURCES = [
            {"PM10": 0.85, "PM25": 0.35, "BEN": 0.05, "SO2": 0.05, "NO2": 0.1}, wind_erosion=True),
     # Aboño: unit 2 runs on gas and steelworks gases since July 2025; unit 1 (coal) runs limited hours.
     Source("abono", "Zona de Aboño (térmica y cementera)", "Aboño zone (power & cement)", 43.554, -5.732, 8,
-           {"PM10": 0.45, "PM25": 0.4, "BEN": 0.05, "SO2": 0.6, "NO2": 0.6}, tall_stack=True),
+           {"PM10": 0.45, "PM25": 0.4, "BEN": 0.05, "SO2": 0.6, "NO2": 0.6}, tall_stack=True,
+           stacks_m=(175, 225)),   # Aboño 1 (coal) "more than 175 m"; Aboño 2 (gas) 225 m, unofficial
 ]
 SOURCE_BY_KEY = {s.key: s for s in SOURCES}
 

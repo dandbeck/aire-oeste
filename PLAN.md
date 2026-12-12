@@ -199,3 +199,22 @@ tag; skip hours with missing wind rather than guessing.
 3. AEMET's port station (1208H) only serves 24 h of hourly data, so the hourly job now accumulates it in
    `data/store/aemet_1208H.csv.gz`. After a few months, use it to test the El Musel direction with a mast that sees it.
 4. Ask the Principado / ArcelorMittal for their industrial-network data.
+
+
+## 11. Chimney heights (searched 12 Dec 2026)
+
+| Site | Chimney | Height | Status | Source quality |
+|---|---|---|---|---|
+| Aboño 1 (coal) | main stack | more than 175 m | closure includes demolishing it | La Nueva España (press) |
+| Aboño 2 (gas since Jul 2025) | main stack | 225 m ("tallest structure in Asturias") | operating | blog, not official — verify |
+| ArcelorMittal, Sinter B secondary | old stack | 33 m → replaced by 60 m (approved 2022–23) | Sinter B stopped 31 Dec 2025 | BOPA via press, IIDMA |
+| ArcelorMittal, Sinter A (primary, secondary, cooler) | — | not found publicly | operating | likely in the AAI annexes |
+| ArcelorMittal, coke-oven batteries | — | not found publicly | operating | likely in the AAI annexes |
+| ArcelorMittal, planned steelworks-gas power plant | stack | 80 m (2018 project) | status unknown | ecologist objections to the EIA |
+| Tudela Veguín cement, Aboño | kiln stack | not found | operating; plant ≈ 43.5604, -5.7226 | Climate TRACE (approx. location) |
+
+What it means for the model: Aboño's 175–225 m stacks release above the night-time mixing layer, so their
+plume reaches the ground mainly by day when the mixing layer deepens (consistent with Montevil's daytime SO2
+from the WNW). The steelworks' known stacks are low (60 m or less), so its emissions stay in the shallow night
+layer and drain towards Jove and La Calzada. Sinter A and coke-oven stack heights are the missing piece:
+ask the Principado for the AAI "focos" table (height, diameter, gas temperature, flow per stack).
