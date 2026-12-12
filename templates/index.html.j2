@@ -285,7 +285,7 @@ function renderNow() {
   document.getElementById('why').textContent = n.elevated.length ? L('Por qué: ', 'Why: ') + L(n.why_es, n.why_en) : L('El viento y los niveles de cada barrio, abajo.', 'Wind and each neighbourhood\'s levels are below.');
   const wd = n.wd ?? 0;
   document.getElementById('wind').innerHTML = `<svg width="64" height="64" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="29" fill="none" stroke="var(--line)" stroke-width="2"/><text y="-17" text-anchor="middle" style="font-size:11px">N</text>${n.wd == null ? '' : `<g transform="rotate(${wd + 180})"><path d="M0,-22 L7,6 L0,1 L-7,6 Z" fill="var(--sea)"/></g>`}</svg>
-   <div><div class="big">${esc(L(n.compass_es, n.compass_en))} · ${n.ws ?? '—'} m/s</div><div class="small mute">${n.calm ? L('Calma: aire estancado', 'Calm: stagnant air') : L('Viento desde el ', 'Wind from ') + esc(L(n.compass_es, n.compass_en)) + ' (' + (n.wd ?? '—') + '°), El Lauredal'}</div></div>`;
+   <div><div class="big">${esc(L(n.compass_es, n.compass_en))} · ${n.ws ?? '—'} m/s</div><div class="small mute">${n.calm ? L('Calma: aire estancado', 'Calm: stagnant air') : L('Viento desde el ', 'Wind from ') + esc(L(n.compass_es, n.compass_en)) + ' (' + (n.wd ?? '—') + '°), El Lauredal'}${D.aemet ? ' · ' + L('Puerto (AEMET): ', 'Port (AEMET): ') + Math.round(D.aemet.dd) + '° ' + D.aemet.vv + ' m/s' : ''}</div></div>`;
   const pw = document.getElementById('probs-wrap');
   pw.style.display = n.probs.length ? '' : 'none';
   document.getElementById('probs').innerHTML = n.probs.map(([k, p], i) => `<div class="prow ${i === 0 ? 'top' : ''}"><span>${esc(lab(k))}</span><div class="pbar"><i style="width:${Math.round(p * 100)}%"></i></div><span>${Math.round(p * 100)}%</span></div>`).join('');
