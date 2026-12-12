@@ -684,13 +684,18 @@ function p3frame(i) {
       pm.map = P3.puff; pm.size = e.ground ? 260 : 320; pm.sizeAttenuation = true; pm.blending = THREE.NormalBlending;
       pm.color = new THREE.Color(warm ? (e.ground ? '#8a5a3c' : '#6b6560') : '#8796a8'); pm.opacity = (warm ? 0.22 : 0.15) * fade; pm.needsUpdate = true;
     } else if (ST === 'tubo') {
-      const seg = 24, step = 150, verts = [], idx = []; let nr = 0;
-      for (let d = 30; d <= C.total; d += step) { const r = ring(d, 1, seg); r.forEach(v => verts.push(v.x, v.y, v.z)); nr++; }
-      for (let rI = 0; rI < nr - 1; rI++) for (let k = 0; k < seg; k++) { const a = rI * (seg + 1) + k, b = a + seg + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-      const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3)); tg.setIndex(idx);
-      P3.dyn.add(new THREE.Mesh(tg, new THREE.MeshBasicMaterial({color: base, transparent: true, opacity: (warm ? 0.42 : 0.22) * fade, side: THREE.DoubleSide, depthWrite: false})));
-      lines(ringsAt(450, 1, seg), warm ? '#9c3608' : '#54667a', 0.8, false);
-      pm.map = P3.puff; pm.size = 70; pm.blending = THREE.NormalBlending; pm.color = new THREE.Color(warm ? '#7a2e06' : '#54667a'); pm.opacity = 0.35 * fade; pm.needsUpdate = true;
+      // three nested solid tubes: dense core (0.5σ), body (1σ), faint outer skin (2σ); shaded, no ring lines
+      const tube = (sf, color, op, order) => {
+        const seg = 32, step = 70, verts = [], idx = []; let nr = 0;
+        for (let d = 20; d <= C.total; d += step) { const r = ring(d, sf, seg); r.forEach(v => verts.push(v.x, v.y, v.z)); nr++; }
+        for (let rI = 0; rI < nr - 1; rI++) for (let k = 0; k < seg; k++) { const a2 = rI * (seg + 1) + k, b2 = a2 + seg + 1; idx.push(a2, b2, a2 + 1, a2 + 1, b2, b2 + 1); }
+        const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3)); tg.setIndex(idx); tg.computeVertexNormals();
+        const m = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({color, emissive: color, emissiveIntensity: 0.35, transparent: true, opacity: op * fade, side: THREE.DoubleSide, depthWrite: false}));
+        m.renderOrder = order; P3.dyn.add(m);
+      };
+      if (warm) { tube(0.5, '#a61e1e', 0.85, 1); tube(1, '#e8590c', 0.38, 2); tube(2, '#fcc419', 0.16, 3); }
+      else { tube(0.5, '#5c6f84', 0.35, 1); tube(1, '#8fa1b5', 0.16, 2); tube(2, '#d0d9e3', 0.08, 3); }
+      P3.pts[ci].visible = false;
     } else if (ST === 'capas') {
       if (warm) { lines(ringsAt(110, 0.5, 18), '#a61e4d', 0.95, false); lines(ringsAt(110, 1, 22), '#e8590c', 0.75, false); lines(ringsAt(160, 2, 26), '#f59f00', 0.5, false); }
       else { lines(ringsAt(130, 0.5, 18), '#495a6e', 0.7, false); lines(ringsAt(160, 1, 22), '#8796a8', 0.45, false); }
