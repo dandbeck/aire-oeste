@@ -78,6 +78,8 @@ def main(argv=None):
     u = sub.add_parser("update")
     u.add_argument("--store", default="data/store")
     u.add_argument("--seed-year", action="store_true")
+    o = sub.add_parser("osm")
+    o.add_argument("--out", default="data/reference/osm_gijon.json.gz")
     f = sub.add_parser("fetch")
     f.add_argument("--out", required=True)
     f.add_argument("urls", nargs="+")
@@ -89,6 +91,9 @@ def main(argv=None):
     elif a.cmd == "update":
         from . import live
         live.update_all(Path(a.store), seed_year=a.seed_year)
+    elif a.cmd == "osm":
+        from . import osm
+        osm.fetch(Path(a.out))
     elif a.cmd == "fetch":
         from . import ingest
         ingest.fetch(a.urls, Path(a.out))
