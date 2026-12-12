@@ -40,6 +40,16 @@ def _validation(panel, roses, st, data_dir, with_truth):
             v["backtest"] = backtest.run_model(panel, wp)
     except Exception as e:
         print("[validate] backtest failed:", e)
+    try:
+        if wp.exists() and "lauredal" in panel:
+            from . import plume
+            w = pd.read_csv(wp)
+            w.index = pd.DatetimeIndex(pd.to_datetime(w.pop("time"))).tz_localize("UTC")
+            v["plume"] = {p: plume.fit(panel, w, p)[0] for p in ("SO2", "BEN", "PM10")}
+            v["plume_emitters"] = [{"key": e.key, "name": e.name, "h": e.h, "known": e.known_height}
+                                   for e in plume.EMITTERS]
+    except Exception as e:
+        print("[validate] plume failed:", e)
     ref = Path(__file__).resolve().parent.parent / "data" / "reference" / "trend.json"
     if ref.exists():
         import json as _json

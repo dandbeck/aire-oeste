@@ -96,3 +96,16 @@ def test_weather_features_shape():
                       "boundary_layer_height": 300.0}, index=idx)
     X = weather_features(w)
     assert list(X.columns) == FEATURES and X.notna().all().all()
+
+
+def test_plume_downwind_only():
+    import numpy as np
+    from aire import plume
+    e = plume.Emitter("t", "siderurgia", "t", 43.5300, -5.7012, 20, 0, 50)    # ~1.4 km south of El Lauredal
+    n = 4
+    wd = np.array([180.0, 0.0, 180.0, 90.0])     # from S (station downwind), from N, from S, from E
+    ws = np.array([3.0, 3.0, 3.0, 3.0])
+    c = plume.unit_concentration(e, "lauredal", wd, ws, ws * 2, np.full(n, 1000.0), np.array([12] * n), np.array([6] * n))
+    assert c[0] > 0 and c[1] == 0 and c[3] < c[0]
+    c2 = plume.unit_concentration(e, "lauredal", wd, ws, ws * 2, np.full(n, 10.0), np.array([12] * n), np.array([6] * n))
+    assert c2[0] == 0          # released above a 10 m mixing layer: no ground-level signal

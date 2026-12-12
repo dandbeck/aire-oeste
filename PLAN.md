@@ -218,3 +218,25 @@ plume reaches the ground mainly by day when the mixing layer deepens (consistent
 from the WNW). The steelworks' known stacks are low (60 m or less), so its emissions stay in the shallow night
 layer and drain towards Jove and La Calzada. Sinter A and coke-oven stack heights are the missing piece:
 ask the Principado for the AAI "focos" table (height, diameter, gas temperature, flow per stack).
+
+## 12. Gaussian plume model (12 Dec 2026)
+
+`aire/plume.py`: Briggs rural dispersion, Pasquill classes from wind speed and day/night, Briggs plume rise,
+hourly meander, mixing-height cut-off (model boundary-layer height), mast wind near the ground and model 100 m
+wind for tall stacks. Emission strengths fitted by non-negative least squares on Jan–Aug, scored on Sep–Dec.
+Known heights: Aboño 1 >175 m, Aboño 2 225 m. Assumed: sinter 60 m, cement kiln 70 m, fugitive 15 m, port 5 m.
+
+Results (test months, within-station R²):
+- SO2 at Argentina 0.07 (1 h) / 0.12 (6 h); benzene at El Lauredal 0.09 / 0.15; PM10 at El Lauredal 0.08 / 0.13.
+  Elsewhere ≈ 0. Modest, as expected without hourly emission data.
+- **Aboño's tall stacks: no signal.** Their plumes correlate with no station's SO2 (r ≈ 0), with or without the
+  mixing-height cut-off. NNLS gives them zero strength. Physically: released at 175–225 m plus rise, they reach
+  the ground far beyond the city and well diluted.
+- The fit prefers a **low-level steelworks emission**. Letting the location float: SO2 fits best south of the
+  plant (~43.50–43.51, -5.72); benzene and PM10 fit best ~0.5–1 km south of El Lauredal. Both surfaces are flat
+  (small R² differences), so these locations are weakly identified: one-mast wind + few stations.
+- A pooled R² across stations looks higher (~0.1–0.2) but mostly reflects differences between station means;
+  the site reports within-station R² only.
+
+What would make it a real dispersion model: AAI stack table (heights, flows, temperatures), hourly or daily
+emission reports, and more wind masts (AEMET port history is now accumulating).
