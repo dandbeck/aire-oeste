@@ -176,6 +176,12 @@ def build_payload(panel, roses, station_attr, hour_attr, ep, at=None, simulated=
             payload["outlook"] = outlook_model(panel, Path(store), at) or outlook(panel, Path(store) / "forecast.json", at)
         except Exception as e:      # outlook is optional
             print("[site] outlook failed:", e)
+        try:
+            from . import plume3d
+            dem = Path(__file__).resolve().parent.parent / "data" / "reference" / "dem_gijon_oeste.json"
+            payload["plume3d"] = plume3d.build(panel, Path(store), at, dem, (validation or {}).get("plume"))
+        except Exception as e:      # the 3D view is optional
+            print("[site] plume3d failed:", e)
         ap = Path(store) / "aemet.json"
         if ap.exists():
             try:

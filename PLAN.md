@@ -240,3 +240,14 @@ Results (test months, within-station R²):
 
 What would make it a real dispersion model: AAI stack table (heights, flows, temperatures), hourly or daily
 emission reports, and more wind masts (AEMET port history is now accumulating).
+
+## 13. 3D plume view (12 Dec 2026)
+
+New tab "Penacho 3D" (three.js r128, loaded only when the tab opens). Terrain: 200 m grid of 90 m DEM
+elevations from Open-Meteo (`data/reference/dem_gijon_oeste.json`), wireframe, relief ×2. Hour slider from 6 h
+measured to 24 h forecast, with play. For each emitter: wireframe plume (1σ cross-sections along the centreline,
+plume rise, mixing-layer cap), animated particles, and a ground-level footprint coloured on the terrain from
+the calibrated plume strengths. The mixing-layer top is drawn as a grid; plumes above it are grey.
+Camera presets at street level from La Calzada (Avda. Argentina), Jove (El Lauredal) and the centre
+(Constitución), looking at the steelworks, so the view can be compared with what you see outside.
+`aire/plume3d.py` builds the geometry; stability now uses solar elevation (Pasquill-Turner).

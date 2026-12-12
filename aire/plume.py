@@ -76,17 +76,32 @@ def _sigmas(x, cls):
     return sy, sz
 
 
+def sun_elevation(hour_local, month, lat=43.54, lon=-5.70):
+    """Approximate solar elevation (deg) at mid-month, from local clock hour (CET/CEST)."""
+    hour_local = np.asarray(hour_local, float) + 0.5
+    month = np.asarray(month, int)
+    utc = hour_local - np.where((month >= 4) & (month <= 10), 2, 1)
+    doy = (month - 1) * 30.4 + 15
+    decl = np.radians(23.44) * np.sin(2 * np.pi * (284 + doy) / 365)
+    ha = np.radians(15 * (utc + lon / 15 - 12))
+    phi = np.radians(lat)
+    return np.degrees(np.arcsin(np.sin(phi) * np.sin(decl) + np.cos(phi) * np.cos(decl) * np.cos(ha)))
+
+
 def stability(ws, hour_local, month):
-    """Simplified Turner/Pasquill classes from wind speed and day/night (no cloud data)."""
-    day = (hour_local >= 9) & (hour_local < 18)
-    summer = (month >= 5) & (month <= 9)
-    strong = day & summer & (hour_local >= 11) & (hour_local < 16)
-    cls = np.full(len(ws), "D", dtype="<U1")
-    cls[day & (ws < 2)] = "B"
-    cls[strong & (ws < 2)] = "A"
-    cls[day & (ws >= 2) & (ws < 3)] = "B"
-    cls[day & (ws >= 3) & (ws < 5)] = "C"
-    night = ~day
+    """Pasquill-Turner classes from wind speed and solar elevation (no cloud data, so insolation is an upper bound)."""
+    ws = np.asarray(ws, float)
+    el = sun_elevation(hour_local, month)
+    cls = np.full(ws.shape, "D", dtype="<U1")
+    strong, moderate, slight = el > 60, (el > 35) & (el <= 60), (el > 15) & (el <= 35)
+    table = [  # (ws upper bound, strong, moderate, slight)
+        (2, "A", "B", "B"), (3, "B", "B", "C"), (5, "B", "C", "C"), (6, "C", "D", "D"), (99, "C", "D", "D")]
+    lo = 0
+    for hi, a_, b_, c_ in table:
+        m = (ws >= lo) & (ws < hi)
+        cls[m & strong], cls[m & moderate], cls[m & slight] = a_, b_, c_
+        lo = hi
+    night = el < 0
     cls[night & (ws < 2)] = "F"
     cls[night & (ws >= 2) & (ws < 3)] = "E"
     return cls

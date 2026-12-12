@@ -49,6 +49,7 @@ nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
   <nav aria-label="Secciones">
     <a href="#ahora" data-v="ahora"><span class="es">Ahora</span><span class="en">Now</span></a>
     <a href="#episodios" data-v="episodios"><span class="es">Episodios</span><span class="en">Episodes</span></a>
+    <a href="#penacho" data-v="penacho"><span class="es">Penacho 3D</span><span class="en">3D plume</span></a>
     <a href="#estaciones" data-v="estaciones"><span class="es">Estaciones</span><span class="en">Stations</span></a>
     <a href="#metodo" data-v="metodo"><span class="es">Método</span><span class="en">Method</span></a>
   </nav>
@@ -178,6 +179,55 @@ select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius
     <th><span class="es">Estaciones</span><span class="en">Stations</span></th><th><span class="es">Pico</span><span class="en">Peak</span></th>
     <th><span class="es">Viento</span><span class="en">Wind</span></th><th><span class="es">Origen probable</span><span class="en">Likely source</span></th>
     <th><span class="es">Confianza</span><span class="en">Confidence</span></th></tr></thead><tbody id="epbody"></tbody></table></div>
+ </div>
+</section>
+
+<style>
+#v-penacho{padding-top:clamp(16px,2.5vw,32px)}
+.p3head{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:12px}
+.p3wrap{position:relative;border-radius:14px;overflow:hidden;background:#0b1013;height:min(74vh,760px);min-height:440px}
+#p3{position:absolute;inset:0}
+#p3 canvas{display:block}
+.p3hud{position:absolute;left:12px;top:12px;right:12px;display:flex;flex-wrap:wrap;gap:10px;pointer-events:none;color:#e6edf0;font-size:14px}
+.p3card{background:rgba(11,16,19,.78);border:1px solid rgba(160,190,200,.25);border-radius:10px;padding:8px 12px;backdrop-filter:blur(4px);max-width:100%}
+.p3card b{font-size:20px;font-weight:800;font-stretch:112%;display:block;line-height:1.15}
+.p3chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.p3chip.obs{background:#d9efe8;color:#111}.p3chip.fc{background:#f3e08a;color:#111}
+.p3views{position:absolute;right:12px;bottom:84px;display:flex;flex-direction:column;gap:6px}
+.p3views button,.p3bar button{font:600 14px Archivo,sans-serif;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid rgba(160,190,200,.35);background:rgba(11,16,19,.8);color:#e6edf0;cursor:pointer}
+.p3views button[aria-pressed=true]{background:#e6edf0;color:#0b1013}
+.p3bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:12px;align-items:center;background:rgba(11,16,19,.78);border:1px solid rgba(160,190,200,.25);border-radius:10px;padding:8px 12px;color:#e6edf0}
+.p3bar input[type=range]{flex:1;accent-color:#ff7a45;min-height:36px}
+.p3bar .tl{font-size:13px;white-space:nowrap;min-width:9.5em;text-align:right}
+.p3key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin-top:10px}
+.p3key i{display:inline-block;width:22px;height:3px;margin-right:6px;vertical-align:4px}
+.p3load{position:absolute;inset:0;display:grid;place-items:center;color:#9fb3c8;font-size:15px}
+@media(max-width:700px){.p3views{bottom:auto;top:auto;flex-direction:row;flex-wrap:wrap;right:12px;left:12px;bottom:76px}.p3views button{min-height:36px;font-size:13px}.p3hud .p3card:nth-child(n+2){display:none}.p3card b{font-size:17px}}
+</style>
+<section class="view band" id="v-penacho">
+ <div class="wrap">
+  <div class="p3head">
+   <h2><span class="es">El penacho, ahora y en las próximas 24 horas</span><span class="en">The plume, now and over the next 24 hours</span></h2>
+   <p class="small mute" style="max-width:52ch;margin:0"><span class="es">Calculado con el modelo de penachos: viento medido en El Lauredal (pasado) o previsto (futuro), estabilidad y techo de la capa de mezcla. Arrastra para girar; relieve ×2.</span><span class="en">Computed with the plume model: wind measured at El Lauredal (past) or forecast (future), stability and mixing-layer top. Drag to rotate; relief ×2.</span></p>
+  </div>
+  <div class="p3wrap">
+   <div id="p3"></div>
+   <div class="p3load" id="p3load"><span class="es">Cargando la vista 3D…</span><span class="en">Loading the 3D view…</span></div>
+   <div class="p3hud" id="p3hud"></div>
+   <div class="p3views" id="p3views"></div>
+   <div class="p3bar">
+    <button id="p3play" aria-label="Play">▶</button>
+    <input type="range" id="p3t" min="0" max="0" value="0" aria-label="Hora">
+    <span class="tl" id="p3tl"></span>
+   </div>
+  </div>
+  <div class="p3key">
+   <span><i style="background:#ff7a45"></i><span class="es">Penacho que llega al suelo</span><span class="en">Plume reaching the ground</span></span>
+   <span><i style="background:#9fb3c8"></i><span class="es">Penacho por encima de la capa de mezcla (no baja)</span><span class="en">Plume above the mixing layer (stays aloft)</span></span>
+   <span><i style="background:#58d0c0"></i><span class="es">Techo de la capa de mezcla</span><span class="en">Mixing-layer top</span></span>
+   <span><i style="background:linear-gradient(90deg,#3a1a10,#ffb36b)"></i><span class="es">Huella a ras de suelo (relativa)</span><span class="en">Ground-level footprint (relative)</span></span>
+   <span class="mute"><span class="es">Es un modelo, no una observación. Las alturas de las chimeneas de la siderurgia son supuestas.</span><span class="en">This is a model, not an observation. Steelworks stack heights are assumed.</span></span>
+  </div>
  </div>
 </section>
 
@@ -473,13 +523,178 @@ function renderFingerprints() {
   document.getElementById('fp').innerHTML = `<thead><tr><th>${L('Estación','Station')}</th><th>${L('Contaminante','Pollutant')}</th><th>${L('Llega desde','Comes from')}</th><th>${L('Apunta a','Points at')}</th><th>${L('Tipo','Type')}</th><th>${L('Día','Day')}</th><th>${L('Noche','Night')}</th><th>${L('Viento ≥2 m/s','Wind ≥2 m/s')}</th><th>${L('Calma','Calm')}</th></tr></thead><tbody>` +
     rows.filter(r => r.peak_lift >= 1.5).map(r => `<tr><td>${esc(stName(r.station))}</td><td>${esc(pl(r.pollutant))}</td><td class="n">${cmp(r.peak_dir)} (${r.peak_dir}°) ${x(r.peak_lift)}${r.peak_regime === 'flojo' ? '<br><span class="small mute">' + L('con viento flojo', 'in light wind') + '</span>' : ''}</td><td>${r.nearest ? esc(lab(r.nearest)) : '—'}</td><td>${esc(L(...(KIND[r.kind]||['—','—'])))}</td><td class="n">${x(r.lift_day)}</td><td class="n">${x(r.lift_night)}</td><td class="n">${x(r.lift_strong)}</td><td class="n">${x(r.lift_calm)}</td></tr>`).join('') + '</tbody>';
 }
+// ---- 3D plume view (three.js, loaded only when the tab opens)
+const P3 = {ready: false, loading: false};
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+async function openPlume() {
+  if (!D.plume3d) { document.getElementById('p3load').textContent = L('Sin datos para la vista 3D.', 'No data for the 3D view.'); return; }
+  if (P3.ready) { p3resize(); return; }
+  if (P3.loading) return;
+  P3.loading = true;
+  try {
+    if (!window.THREE) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+    if (!THREE.OrbitControls) await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
+    p3init(); P3.ready = true; document.getElementById('p3load').style.display = 'none';
+  } catch (e) { document.getElementById('p3load').textContent = L('No se pudo cargar la vista 3D.', 'Could not load the 3D view.'); }
+}
+const VZ = 2;
+function b64f32(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Float32Array(u.buffer); }
+function b64u8(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function P(x, y, z) { return new THREE.Vector3(x, z * VZ, -y); }
+function label(text, size, color, bg) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), f = 600 + ' ' + 40 + 'px Archivo, sans-serif';
+  g.font = f; const w = Math.ceil(g.measureText(text).width) + 24; c.width = w; c.height = 60;
+  g.font = f; if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, 60); } g.fillStyle = color; g.textBaseline = 'middle'; g.fillText(text, 12, 32);
+  const t = new THREE.CanvasTexture(c); t.minFilter = THREE.LinearFilter;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: t, depthTest: false, transparent: true, sizeAttenuation: false}));
+  const k = size / 2600; sp.scale.set(k * w / 60, k, 1); sp.renderOrder = 10; return sp;
+}
+function p3init() {
+  const Q = D.plume3d, T = Q.terrain, el = document.getElementById('p3');
+  const R = new THREE.WebGLRenderer({antialias: true}); R.setPixelRatio(Math.min(devicePixelRatio, 2)); el.appendChild(R.domElement);
+  const S = new THREE.Scene(); S.background = new THREE.Color('#0b1013'); S.fog = new THREE.Fog('#0b1013', 9000, 22000);
+  const C = new THREE.PerspectiveCamera(50, 1, 5, 60000);
+  const O = new THREE.OrbitControls(C, R.domElement); O.enableDamping = true; O.maxPolarAngle = Math.PI * 0.495;
+  Object.assign(P3, {Q, T, R, S, C, O, el});
+  const Z = b64f32(T.z), nx = T.nx, ny = T.ny; P3.Z = Z;
+  P3.ground = (x, y) => { const i = Math.round((x - T.x0) / T.dx), j = Math.round((y - T.y0) / T.dy); if (i < 0 || j < 0 || i >= nx || j >= ny) return 0; return Math.max(0, Z[j * nx + i]); };
+  // terrain wireframe
+  const pos = [], col = [], land = new THREE.Color('#5d7f86'), sea = new THREE.Color('#1d3540');
+  const vx = (i, j) => { const z = Z[j * nx + i]; return [T.x0 + i * T.dx, T.y0 + j * T.dy, Math.max(0, z), z <= 0.5]; };
+  const seg = (a, b) => { const A = P(a[0], a[1], a[2]), B = P(b[0], b[1], b[2]); pos.push(A.x, A.y, A.z, B.x, B.y, B.z); const c = (a[3] && b[3]) ? sea : land; col.push(c.r, c.g, c.b, c.r, c.g, c.b); };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx - 1; i++) seg(vx(i, j), vx(i + 1, j));
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny - 1; j++) seg(vx(i, j), vx(i, j + 1));
+  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  S.add(new THREE.LineSegments(tg, new THREE.LineBasicMaterial({vertexColors: true, transparent: true, opacity: 0.55})));
+  // footprint overlay mesh (additive)
+  const fp = [], idx = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = vx(i, j), p = P(v[0], v[1], v[2] + 4); fp.push(p.x, p.y, p.z); }
+  for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx.push(a, a + 1, a + nx, a + 1, a + nx + 1, a + nx); }
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setIndex(idx);
+  fg.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(nx * ny * 3), 3));
+  P3.foot = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide}));
+  S.add(P3.foot);
+  // stacks, stations, places
+  for (const e of Q.emitters) {
+    const g0 = P3.ground(e.x, e.y);
+    const lg = new THREE.BufferGeometry().setFromPoints([P(e.x, e.y, g0), P(e.x, e.y, g0 + Math.max(e.h, 8))]);
+    S.add(new THREE.Line(lg, new THREE.LineBasicMaterial({color: e.ground ? '#ffb36b' : '#ffffff'})));
+    if (['abono2', 'sinter', 'musel', 'fugitivo'].includes(e.key)) {
+      const lb = label(e.key === 'fugitivo' ? L('Siderurgia (suelo)', 'Steelworks (ground)') : e.key === 'sinter' ? L('Siderurgia 60 m*', 'Steelworks 60 m*') : e.key === 'abono2' ? L('Aboño 175–225 m', 'Aboño 175–225 m') : 'El Musel', 95, '#ffffff', 'rgba(11,16,19,.65)');
+      lb.position.copy(P(e.x + (e.key === 'fugitivo' ? -700 : 0), e.y + (e.key === 'fugitivo' ? -500 : 0), g0 + Math.max(e.h, 8) + (e.key === 'sinter' ? 260 : 60))); S.add(lb);
+    }
+  }
+  for (const s of Q.stations) {
+    const g0 = P3.ground(s.x, s.y);
+    S.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(s.x, s.y, g0), P(s.x, s.y, g0 + 30)]), new THREE.LineBasicMaterial({color: '#58d0c0'})));
+  }
+  for (const pl of Q.places.filter(p => !['Aboño', 'El Musel', 'Veriña'].includes(p.name))) { const lb = label(pl.name, 90, '#c9d6db'); lb.position.copy(P(pl.x, pl.y, P3.ground(pl.x, pl.y) + 120)); S.add(lb); }
+  const nlab = label('N ↑', 120, '#ffffff'); nlab.position.copy(P(0, T.y0 + T.dy * (ny - 1) + 300, 200)); S.add(nlab);
+  // dynamic layers
+  P3.dyn = new THREE.Group(); S.add(P3.dyn);
+  // particles
+  const NP = 220, keys = Q.emitters.map(e => e.key);
+  P3.parts = keys.map(() => ({u: Float32Array.from({length: NP}, () => Math.random()), a: Float32Array.from({length: NP * 2}, () => gauss())}));
+  P3.pgeo = keys.map(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(NP * 3), 3)); return g; });
+  P3.pmat = keys.map(k => new THREE.PointsMaterial({size: 12, sizeAttenuation: true, color: '#ffffff', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending}));
+  P3.pgeo.forEach((g, i) => S.add(new THREE.Points(g, P3.pmat[i])));
+  // controls
+  const sl = document.getElementById('p3t'); sl.max = Q.frames.length - 1; sl.value = Q.now_index;
+  sl.addEventListener('input', () => p3frame(+sl.value));
+  const play = document.getElementById('p3play');
+  play.addEventListener('click', () => { P3.playing = !P3.playing; play.textContent = P3.playing ? '❚❚' : '▶'; P3.last = performance.now(); });
+  const VIEWS3 = [['general', L('General', 'Overview')], ['calzada', L('Desde La Calzada', 'From La Calzada')], ['jove', L('Desde Jove', 'From Jove')], ['centro', L('Desde el Centro', 'From the centre')], ['cenital', L('Desde arriba', 'From above')]];
+  document.getElementById('p3views').innerHTML = VIEWS3.map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === 'general'}">${esc(t)}</button>`).join('');
+  document.getElementById('p3views').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; p3view(b.dataset.k); document.querySelectorAll('#p3views button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  const ro3 = new ResizeObserver(p3resize); ro3.observe(el);
+  p3view('general'); p3resize(); p3frame(Q.now_index);
+  const loop = t => { requestAnimationFrame(loop); if (P3.playing && t - (P3.last || 0) > 1100) { P3.last = t; const n = (P3.i + 1) % Q.frames.length; sl.value = n; p3frame(n); } p3particles(t); O.update(); R.render(S, C); };
+  requestAnimationFrame(loop);
+}
+function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function p3resize() { if (!P3.R) return; const w = P3.el.clientWidth, h = P3.el.clientHeight; P3.R.setSize(w, h); P3.C.aspect = w / h; P3.C.fov = w / h < 0.8 ? 72 : 50; P3.C.updateProjectionMatrix(); }
+function p3view(k) {
+  const Q = P3.Q, st = key => Q.stations.find(s => s.key === key) || {x: 0, y: 0}, sid = Q.emitters.find(e => e.key === 'fugitivo');
+  const eye = (s, look, h) => { const g = P3.ground(s.x, s.y); P3.C.position.copy(P(s.x, s.y, g + h)); P3.O.target.copy(P(look.x, look.y, P3.ground(look.x, look.y) + 120)); };
+  P3.close = ['calzada', 'jove', 'centro'].includes(k); if (P3.f) p3frame(P3.i);
+  if (k === 'general') { P3.C.position.copy(P(4200, -6500, 3600)); P3.O.target.copy(P(-1200, 1500, 0)); }
+  else if (k === 'cenital') { P3.C.position.copy(P(-1000, 1200, 9000)); P3.O.target.copy(P(-1000, 1201, 0)); }
+  else if (k === 'calzada') eye(st('argentina'), sid, 25);
+  else if (k === 'jove') eye(st('lauredal'), sid, 20);
+  else if (k === 'centro') eye(st('constitucion'), sid, 30);
+  P3.O.update();
+}
+function p3frame(i) {
+  const Q = P3.Q, f = Q.frames[i]; P3.i = i; P3.f = f;
+  while (P3.dyn.children.length) { const o = P3.dyn.children.pop(); o.geometry && o.geometry.dispose(); }
+  // footprint colors
+  const u8 = b64u8(f.foot), ca = P3.foot.geometry.attributes.color;
+  for (let k = 0; k < u8.length; k++) { const v = Math.pow(u8[k] / 255, 1.6) * 0.85; ca.setXYZ(k, Math.min(1, v * 1.15), v * 0.55, v * 0.22); }
+  ca.needsUpdate = true;
+  // mixing-layer lid
+  if (f.blh != null) {
+    const T = P3.T, gx = T.x0 + T.dx * (T.nx - 1), gy = T.y0 + T.dy * (T.ny - 1), pts = [];
+    for (let x = T.x0; x <= gx; x += 1000) pts.push(P(x, T.y0, f.blh), P(x, gy, f.blh));
+    for (let y = T.y0; y <= gy; y += 1000) pts.push(P(T.x0, y, f.blh), P(gx, y, f.blh));
+    P3.dyn.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: '#58d0c0', transparent: true, opacity: 0.28})));
+    const lb = label(L('Techo de mezcla ', 'Mixing-layer top ') + f.blh + ' m', 85, '#58d0c0'); lb.position.copy(P(T.x0 + 600, gy - 300, f.blh + 40)); P3.dyn.add(lb);
+  }
+  // plume wireframes
+  for (const e of Q.emitters) {
+    const pl = f.plumes[e.key]; if (!pl) continue;
+    const g0 = P3.ground(e.x, e.y), pts = pl.pts, n = pts.length;
+    const warm = !pl.trapped, color = new THREE.Color(warm ? (e.ground ? '#ff7a45' : '#ffd2a8') : '#9fb3c8');
+    const rings = [], longi = [];
+    const wd = (e.h >= 100 ? f.wd100 : f.wd10), to = (wd + 180) * Math.PI / 180, dx = Math.sin(to), dy = Math.cos(to), px = -dy, py = dx;
+    const SEG = 20, LN = 8;
+    const ringPts = (p, sf) => { const out = []; for (let s = 0; s <= SEG; s++) { const a = s / SEG * 2 * Math.PI, ry = Math.min(p[3], 900) * sf, rz = Math.min(p[4], 400) * sf; const zc = g0 + p[2]; out.push(P(p[0] + px * Math.cos(a) * ry, p[1] + py * Math.cos(a) * ry, Math.max(0, zc + Math.sin(a) * rz))); } return out; };
+    for (let k = 1; k < n; k++) { const r = ringPts(pts[k], 1); for (let s = 0; s < SEG; s++) rings.push(r[s], r[s + 1]); }
+    for (let l = 0; l < LN; l++) { const a = l / LN * 2 * Math.PI; for (let k = 0; k < n - 1; k++) { for (const kk of [k, k + 1]) { const p = pts[kk], ry = Math.min(p[3], 900), rz = Math.min(p[4], 400); longi.push(P(p[0] + px * Math.cos(a) * ry, p[1] + py * Math.cos(a) * ry, Math.max(0, g0 + p[2] + Math.sin(a) * rz))); } } }
+    const op = (warm ? 0.3 + 0.5 * Math.min(1, e.w * 2) : 0.16) * (P3.close && e.ground ? 0.35 : 1);
+    P3.dyn.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(rings), new THREE.LineBasicMaterial({color, transparent: true, opacity: op})));
+    P3.dyn.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(longi), new THREE.LineBasicMaterial({color, transparent: true, opacity: op * 0.7})));
+    const ci = Q.emitters.indexOf(e); P3.pmat[ci].color = color; P3.pmat[ci].opacity = warm ? 0.6 : 0.3;
+  }
+  p3hud();
+}
+function p3particles(t) {
+  const Q = P3.Q, f = P3.f; if (!f) return;
+  Q.emitters.forEach((e, ci) => {
+    const pl = f.plumes[e.key], pts = pl.pts, n = pts.length, D = pts.map(p => Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]));
+    const total = D[n - 1] || 1, g0 = P3.ground(e.x, e.y), u = Math.max(e.h >= 100 ? f.ws100 : f.ws10, 0.6);
+    const pr = P3.parts[ci], arr = P3.pgeo[ci].attributes.position.array, sp = u * 0.00006 * 16;
+    const wd = (e.h >= 100 ? f.wd100 : f.wd10), to = (wd + 180) * Math.PI / 180, px = -Math.cos(to), py = Math.sin(to);
+    for (let k = 0; k < pr.u.length; k++) {
+      pr.u[k] += sp * (0.6 + 0.8 * ((k * 7919) % 100) / 100) / Math.max(total / 5000, 0.2); if (pr.u[k] > 1) pr.u[k] -= 1;
+      const d = pr.u[k] * total; let s = 1; while (s < n - 1 && D[s] < d) s++;
+      const a = pts[s - 1], b = pts[s], fr = Math.min(1, Math.max(0, (d - D[s - 1]) / ((D[s] - D[s - 1]) || 1)));
+      const cx = a[0] + (b[0] - a[0]) * fr, cy = a[1] + (b[1] - a[1]) * fr, cz = a[2] + (b[2] - a[2]) * fr, sy = a[3] + (b[3] - a[3]) * fr, sz = a[4] + (b[4] - a[4]) * fr;
+      const oy = pr.a[2 * k] * Math.min(sy, 900), oz = pr.a[2 * k + 1] * Math.min(sz, 400);
+      const v = P(cx + px * oy, cy + py * oy, Math.max(1, g0 + cz + oz)); arr[3 * k] = v.x; arr[3 * k + 1] = v.y; arr[3 * k + 2] = v.z;
+    }
+    P3.pgeo[ci].attributes.position.needsUpdate = true;
+  });
+}
+function p3hud() {
+  const f = P3.f, Q = P3.Q, T = P3.T, u8 = b64u8(f.foot);
+  const under = Q.places.map(pl => { const i = Math.round((pl.x - T.x0) / T.dx), j = Math.round((pl.y - T.y0) / T.dy); return [pl.name, (i >= 0 && j >= 0 && i < T.nx && j < T.ny) ? u8[j * T.nx + i] : 0]; }).filter(x => x[1] > 150).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0]);
+  const cmp = d => { const es = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'], en = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']; const i = Math.round((d % 360) / 22.5) % 16; return L(es[i], en[i]); };
+  const cls = (f.plumes.fugitivo || {}).cls || 'D', CL = {A: L('muy inestable', 'very unstable'), B: L('inestable', 'unstable'), C: L('algo inestable', 'slightly unstable'), D: L('neutra', 'neutral'), E: L('estable', 'stable'), F: L('muy estable', 'very stable')};
+  const tt = new Date(f.time).toLocaleString(L('es-ES', 'en-GB'), {timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit'});
+  document.getElementById('p3tl').textContent = tt + (f.k === 0 ? L(' · ahora', ' · now') : (f.k > 0 ? ' · +' + f.k + ' h' : ' · ' + f.k + ' h'));
+  const aloft = Q.emitters.filter(e => f.plumes[e.key] && f.plumes[e.key].trapped && !e.ground).map(e => e.key.startsWith('abono') ? 'Aboño' : e.key === 'sinter' ? L('chimeneas de la siderurgia', 'steelworks stacks') : L('cementera', 'cement plant'));
+  document.getElementById('p3hud').innerHTML =
+    `<div class="p3card">${esc(tt)}<span class="p3chip ${f.obs ? 'obs' : 'fc'}">${f.obs ? L('medido', 'measured') : L('previsto', 'forecast')}</span><b>${f.calm ? L('Casi en calma', 'Near calm') : esc(cmp(f.wd10)) + ' · ' + f.ws10 + ' m/s'}</b>${L('Viento a 100 m: ', 'Wind at 100 m: ')}${esc(cmp(f.wd100))} ${f.ws100} m/s</div>` +
+    `<div class="p3card">${L('Aire ', 'Air ')}${esc(CL[cls])}<b>${f.blh != null ? L('Techo ', 'Top ') + f.blh + ' m' : '—'}</b>${L('capa de mezcla', 'mixing layer')}</div>` +
+    `<div class="p3card">${L('Bajo el penacho a ras de suelo', 'Under the ground-level plume')}<b>${under.length ? esc(under.join(', ')) : L('ningún barrio', 'no neighbourhood')}</b>${aloft.length ? L('Por encima del techo: ', 'Above the top: ') + esc([...new Set(aloft)].join(', ')) : ''}</div>`;
+}
 // ---- views & language
-const VIEWS = {ahora:['v-ahora','v-ahora3','v-ahora2'], episodios:['v-episodios'], estaciones:['v-estaciones'], metodo:['v-metodo']};
+const VIEWS = {ahora:['v-ahora','v-ahora3','v-ahora2'], penacho:['v-penacho'], episodios:['v-episodios'], estaciones:['v-estaciones'], metodo:['v-metodo']};
 function show() {
   const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'ahora';
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', VIEWS[v].includes(e.id)));
   document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  requestAnimationFrame(() => { drawMap(); drawChart(); document.querySelectorAll('.rose svg').forEach(drawRose); });
+  requestAnimationFrame(() => { drawMap(); drawChart(); document.querySelectorAll('.rose svg').forEach(drawRose); if (v === 'penacho') openPlume(); });
 }
 function setLang(l) {
   lang = l; document.documentElement.dataset.lang = l; document.documentElement.lang = l;
