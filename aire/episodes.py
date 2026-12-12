@@ -81,6 +81,7 @@ def detect(panel, hour_attr: pd.DataFrame, min_hours: int = 2, max_gap: int = 1)
             "peaks": {p: {"value": round(v, 1), "station": s} for p, (v, s) in peaks.items()},
             "likely": label, "p_likely": round(ptop, 2), "confidence": conf,
             "calm_share": round(calm_share, 2), "hint": hint,
+            "mech": (h["mech"].value_counts().idxmax() if "mech" in h and len(h) else ""),
             "wind_dir": float(np.degrees(np.arctan2(np.sin(np.radians(wdir)).mean(),
                                                     np.cos(np.radians(wdir)).mean())) % 360) if wdir.notna().any() else None,
             "wind_speed": round(float(wsp.mean()), 1) if wsp.notna().any() else None,

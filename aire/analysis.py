@@ -118,7 +118,48 @@ def prepare(df: pd.DataFrame, dust: pd.Series | None = None):
     assign_wind(panel)
     add_baselines(panel)
     roses = all_roses(panel)
+    roses["_lift"] = lift_tables(panel)
     return panel, roses
 
 
 __all__ = ["prepare", "to_panel", "assign_wind", "add_baselines", "cpf", "all_roses", "cpf_support", "STATIONS"]
+
+
+LIFT_SECT = 30
+LIFT_WS = [1.0, 2.5]      # calm | light | windy
+
+
+def _lift_keys(wd, ws, hour_local):
+    sec = (((np.asarray(wd) + LIFT_SECT / 2) // LIFT_SECT) % (360 // LIFT_SECT))
+    wcl = np.digitize(np.asarray(ws), LIFT_WS)
+    night = ((hour_local >= 20) | (hour_local < 8)).astype(int)
+    return sec, wcl, night
+
+
+def lift_tables(panel, pollutants=("PM10", "SO2", "BEN", "NO2"), q=0.9, prior=25):
+    """Empirical lift of P(top-10% hour) by (wind sector, speed class, night) per station x pollutant,
+    shrunk towards 1 for small cells. Learned from the station's own record."""
+    out = {}
+    for k, f in panel.items():
+        hl = f.index.tz_convert(TZ).hour.to_numpy()
+        for p in pollutants:
+            if p not in f or f[p].notna().sum() < 1500:
+                continue
+            ok = f[p].notna() & f["wd"].notna() & f["ws"].notna()
+            hi = (f[p] >= f[p].quantile(q)).to_numpy(float)
+            sec, wcl, night = _lift_keys(f["wd"].to_numpy(float), f["ws"].to_numpy(float), hl)
+            d = pd.DataFrame({"s": sec, "w": wcl, "n": night, "hi": hi})[ok.to_numpy()]
+            d["s"] = d["s"].astype(int)
+            base = d["hi"].mean()
+            g = d.groupby(["s", "w", "n"])["hi"].agg(["sum", "size"])
+            lift = ((g["sum"] + prior * base) / (g["size"] + prior)) / base
+            out[(k, p)] = {tuple(map(int, i)): float(v) for i, v in lift.items()}
+    return out
+
+
+def lift_lookup(tables, station, p, wd, ws, hour_local):
+    t = tables.get((station, p))
+    if t is None:
+        return np.ones(len(np.atleast_1d(wd)))
+    sec, wcl, night = _lift_keys(np.nan_to_num(wd), np.nan_to_num(ws), hour_local)
+    return np.array([t.get((int(a), int(b), int(c)), 1.0) for a, b, c in zip(sec, wcl, night)])

@@ -11,7 +11,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .analysis import cpf_support
+from .analysis import cpf_support, lift_lookup
+from .config import TZ
 from .config import (CALM_MS, DUST_UGM3, SOURCES, STAGNANT, STATION_BY_KEY, STATION_WEIGHT, TRACKED, TRAFFIC,
                      UNCLEAR)
 from .geo import angdiff, bearing, distance_km
@@ -27,6 +28,7 @@ def _station_scores(f: pd.DataFrame, st_key: str, roses) -> np.ndarray:
     S = np.zeros((n, len(CANDS)))
     elev = f["elevated"].to_numpy(bool)
     wd, ws = f["wd"].to_numpy(float), f["ws"].to_numpy(float)
+    hl = f.index.tz_convert(TZ).hour.to_numpy()
 
     # weight of each elevated pollutant = log of how far above baseline it is
     w = {}
@@ -52,13 +54,15 @@ def _station_scores(f: pd.DataFrame, st_key: str, roses) -> np.ndarray:
         sigma = 18 + 25 / np.clip(ws, 0.5, None) + s.half_width_deg
         ang = np.exp(-0.5 * (angdiff(wd, b) / sigma) ** 2)
         finger = fingers[s.key]
-        support = np.ones(n)
+        # long-term support: does this station's record show high hours under this wind, speed and time of day?
+        support = np.zeros(n)
         tot = np.zeros(n)
         for p in TRACKED:
             sp = cpf_support(roses, st_key, p, b)
-            support += w[p] * (np.sqrt(sp) - 1)
+            lift = lift_lookup(roses.get("_lift", {}), st_key, p, wd, ws, hl)
+            support += w[p] * np.sqrt(sp * np.clip(lift, 0.3, 4))
             tot += w[p]
-        support = np.where(tot > 0, 1 + (support - 1) / np.where(tot > 0, tot, 1), 1)
+        support = np.where(tot > 0, support / np.where(tot > 0, tot, 1), 1)
         S[:, j] = ang * finger * np.clip(support, 0.4, 2.0)
 
     # traffic: NO2-led elevation, stronger at traffic stations
@@ -148,7 +152,24 @@ def attribute(panel: dict[str, pd.DataFrame], roses) -> tuple[pd.DataFrame, pd.D
         dust = (panel[keys[0]]["dust"].to_numpy(float) >= DUST_UGM3) & (n_elev > 0)
     label = np.where(dust, "polvo", label)
     conf = np.where(dust, "media", conf)
+    # mechanism: which pollutant drives the rise, and under what conditions
+    drive = {p: np.zeros(len(idx)) for p in TRACKED}
+    for k in keys:
+        f = panel[k]
+        for p in TRACKED:
+            drive[p] += np.where(f[f"elev_{p}"].to_numpy(bool), np.log(np.clip(f[f"ratio_{p}"].to_numpy(float), 1, None)), 0)
+    lw = panel["lauredal"]["ws"].to_numpy(float) if "lauredal" in panel else panel[keys[0]]["ws"].to_numpy(float)
+    hl_ = idx.tz_convert(TZ).hour.to_numpy()
+    night_ = (hl_ >= 20) | (hl_ < 8)
+    lead = np.array(TRACKED)[np.argmax(np.vstack([drive[p] for p in TRACKED]), axis=0)]
+    mech = np.where(n_elev == 0, "",
+            np.where(dust, "polvo",
+            np.where((lead == "NO2"), "trafico",
+            np.where((lead == "SO2") & ~night_ & (lw >= 1.5), "chimenea",
+            np.where(np.isin(lead, ["BEN", "PM10"]) & (night_ | (lw < 1.5)), "ras_suelo",
+            np.where(np.isin(lead, ["PM10"]) & (lw >= 4) & (label == "musel"), "viento_polvo", "mixto"))))))
     hour = pd.DataFrame({"time": idx, "n_elevated": n_elev, "top": top, "label": label, "p_top": p1,
+                         "mech": mech, "lead": np.where(n_elev > 0, lead, ""),
                          "calm": calm, "dust": dust,
                          "agree": agree, "confidence": conf,
                          **{f"p_{c}": P[:, i] for i, c in enumerate(CANDS)}})

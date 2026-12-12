@@ -23,9 +23,17 @@ UA = {"User-Agent": "aire-oeste (open data project)"}
 
 
 def _get(url, **kw):
-    r = requests.get(url, timeout=kw.pop("timeout", 120), headers=UA, **kw)
-    r.raise_for_status()
-    return r
+    import time
+    timeout = kw.pop("timeout", 120)
+    for attempt in range(3):
+        try:
+            r = requests.get(url, timeout=timeout, headers=UA, **kw)
+            r.raise_for_status()
+            return r
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(5 * (attempt + 1))
 
 
 def update_city(store: Path, seed_year: bool = False):
@@ -67,8 +75,40 @@ def update_dust(store: Path, start="2025-12-01"):
     return path
 
 
+WEATHER_VARS = ("wind_speed_10m,wind_direction_10m,wind_speed_100m,wind_direction_100m,temperature_2m,"
+                "relative_humidity_2m,boundary_layer_height")
+
+
+def update_weather_history(store: Path, start="2026-01-01"):
+    """Archived model forecasts at El Lauredal (training data for the outlook model)."""
+    path = store / "weather.csv.gz"
+    old = pd.read_csv(path, parse_dates=["time"]) if path.exists() else pd.DataFrame()
+    if len(old):
+        start = (old["time"].max() - pd.Timedelta(days=2)).strftime("%Y-%m-%d")
+    end = pd.Timestamp.utcnow().strftime("%Y-%m-%d")
+    frames = [old]
+    for a, b in _chunks(start, end, days=60):
+        j = _get("https://historical-forecast-api.open-meteo.com/v1/forecast", timeout=300,
+                 params=dict(latitude=LAT, longitude=LON, start_date=a, end_date=b, hourly=WEATHER_VARS,
+                             wind_speed_unit="ms", timezone="GMT")).json()
+        frames.append(pd.DataFrame({"time": pd.to_datetime(j["hourly"]["time"]),
+                                    **{k: v for k, v in j["hourly"].items() if k != "time"}}))
+    df = pd.concat(frames).drop_duplicates("time", keep="last").sort_values("time")
+    df.to_csv(path, index=False, compression="gzip")
+    return path
+
+
+def _chunks(start, end, days=60):
+    a = pd.Timestamp(start)
+    e = pd.Timestamp(end)
+    while a <= e:
+        b = min(a + pd.Timedelta(days=days - 1), e)
+        yield a.strftime("%Y-%m-%d"), b.strftime("%Y-%m-%d")
+        a = b + pd.Timedelta(days=1)
+
+
 def update_forecast(store: Path):
-    params = dict(latitude=LAT, longitude=LON, hourly="wind_speed_10m,wind_direction_10m,boundary_layer_height",
+    params = dict(latitude=LAT, longitude=LON, hourly=WEATHER_VARS,
                   wind_speed_unit="ms", timezone="GMT")
     try:
         j = _get("https://api.open-meteo.com/v1/forecast", params={**params, "forecast_days": 2}).json()
@@ -97,6 +137,7 @@ def update_all(store: Path, seed_year=False):
     store = Path(store)
     out = {}
     for name, fn in [("city", lambda: update_city(store, seed_year)), ("dust", lambda: update_dust(store)),
+                     ("weather", lambda: update_weather_history(store)),
                      ("forecast", lambda: update_forecast(store)), ("aemet", lambda: update_aemet(store))]:
         try:
             fn()

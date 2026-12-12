@@ -175,6 +175,24 @@ tag; skip hours with missing wind rather than guessing.
 - El Musel and Aboño are rarely the best explanation in 2026 data. The bulk-terminal and Aboño coordinates
   are still approximate.
 
+## 9b. Model layers added (12 Dec 2026, afternoon)
+
+- **Learned support tables**: P(top-10% hour) by wind sector × speed class × night/day per station and pollutant,
+  shrunk to 1 for thin cells; replaces hand-tuned support in attribution.
+- **Fingerprints (how it arrives)**: El Lauredal benzene/PM10/PM2.5 come from the SSW (~210°) in *light* wind and
+  at night (×2–3) → ground-level emission draining from the Veriña valley. Argentina SO2 from SSW ×4.1, by day and
+  with wind → chimney plume. Castilla/Constitución PM10 from NNW (330°) by day with wind → El Musel dust.
+  Montevil SO2 from WNW (300°) ×3.4 → Aboño direction. El Lauredal SO2 from SSE by day is unexplained.
+- **Mechanism label per hour/episode**: chimenea / ras_suelo / viento_polvo / tráfico / polvo africano / mixto.
+  2026: 1,718 of 2,003 steelworks-episode hours are ground-level (night, light wind).
+- **Outlook model**: gradient boosting on archived forecast weather (wind 10/100 m, mixing height, T, RH, hour).
+  Backtest trained Jan–Aug, tested Sep–Dec: AUC 0.77, Brier skill 0.21; in the top-20% flagged hours, 65% were
+  elevated vs 33% overall. (A simple wind lookup table with model wind scored AUC 0.60.)
+- **2026 vs 2021–23**: PM10 −33% Argentina, −31% Constitución, −21% Castilla; SO2 −28/−41% in the centre but
+  **+21% at Argentina**, where SO2 comes from the SSW. The west-side SO2 source has not improved.
+- Not done, on purpose: a Gaussian plume model. Without stack heights and hourly emission rates (PRTR is annual)
+  it would add false precision.
+
 ## 10. Next
 1. Find the 2024–2025 yearly files (or ask the Ayuntamiento) to test the plant changes before/after.
 2. Pollutant-ratio roses (SO2/PM10, BEN/PM10) and a factor split (NMF) to separate sinter from coke ovens.

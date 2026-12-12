@@ -19,7 +19,7 @@ COLMAP = {
     "Fecha Solar (UTC)": "time", "Fecha": "time", "fecha": "time", "Periodo": "Periodo",
     "dd": "dd", "DD": "dd", "vv": "vv", "VV": "vv",
 }
-KEEP = ["PM10", "PM25", "SO2", "NO2", "NO", "CO", "O3", "BEN", "dd", "vv"]
+KEEP = ["PM10", "PM25", "SO2", "NO2", "NO", "CO", "O3", "BEN", "TOL", "MXIL", "dd", "vv"]
 SENTINELS = [-9999, -9999.0]
 # Offset of the feed clock from UTC (hours). Set from a lag check against model temperature.
 PERIOD_TZ_OFFSET_H = 0   # Periodo is UTC hour-ending (checked against model temperature and wind)

@@ -78,3 +78,21 @@ def test_ingest_feed_format_fecha_periodo(tmp_path):
     assert list(df.station.unique()) == ["lauredal"]
     assert df.time.iloc[0] == pd.Timestamp("2026-12-12 00:00", tz="UTC")   # Periodo 1 = 00:00-01:00 UTC
     assert df.PM10.iloc[0] == 22 and df.dd.iloc[0] == 210
+
+
+def test_fingerprints_and_lift_tables(sim):
+    from aire import fingerprints
+    _, panel, roses, _, _ = sim
+    rows = fingerprints.table(panel)
+    assert rows and all(r["kind"] in ("chimenea", "ras_suelo", "mixto", "difuso") for r in rows)
+    assert "_lift" in roses and any(isinstance(k, tuple) for k in roses["_lift"])
+
+
+def test_weather_features_shape():
+    from aire.outlook import FEATURES, weather_features
+    idx = pd.date_range("2026-01-01", periods=48, freq="h", tz="UTC")
+    w = pd.DataFrame({"wind_speed_10m": 2.0, "wind_direction_10m": 210.0, "wind_speed_100m": 5.0,
+                      "wind_direction_100m": 220.0, "temperature_2m": 10.0, "relative_humidity_2m": 80.0,
+                      "boundary_layer_height": 300.0}, index=idx)
+    X = weather_features(w)
+    assert list(X.columns) == FEATURES and X.notna().all().all()

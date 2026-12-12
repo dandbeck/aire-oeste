@@ -31,8 +31,19 @@ def _pipeline(data_dir):
 
 
 def _validation(panel, roses, st, data_dir, with_truth):
-    from . import validate
-    v = {"clustering": validate.wind_clustering_test(panel, roses)}
+    from . import backtest, fingerprints, validate
+    v = {"clustering": validate.wind_clustering_test(panel, roses),
+         "fingerprints": fingerprints.table(panel)}
+    wp = Path(data_dir) / "weather.csv.gz"
+    try:
+        if wp.exists() and "lauredal" in panel:
+            v["backtest"] = backtest.run_model(panel, wp)
+    except Exception as e:
+        print("[validate] backtest failed:", e)
+    ref = Path(__file__).resolve().parent.parent / "data" / "reference" / "trend.json"
+    if ref.exists():
+        import json as _json
+        v["trend"] = _json.loads(ref.read_text())
     if with_truth:
         from . import synth
         r = validate.score_against_truth(st, synth.load_truth(data_dir))

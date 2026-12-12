@@ -114,7 +114,7 @@ svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font:13px Archi
   <h2 id="ol-title"><span class="es">Próximas 24 horas en Jove y La Calzada</span><span class="en">Next 24 hours in Jove and La Calzada</span></h2>
   <p id="ol-sum" style="max-width:70ch;margin:8px 0 0"></p>
   <div class="ol" id="ol"></div>
-  <div class="olkey"><span><i style="background:#d9efe8"></i><span class="es">Riesgo bajo</span><span class="en">Low risk</span></span><span><i style="background:#f3e08a"></i><span class="es">Medio</span><span class="en">Medium</span></span><span><i style="background:#ff8a8a"></i><span class="es">Alto</span><span class="en">High</span></span><span class="mute"><span class="es">Probabilidad de niveles elevados con ese viento, según el historial de 2026. La flecha indica hacia dónde sopla.</span><span class="en">Chance of elevated levels with that wind, based on the 2026 record. The arrow shows where the wind blows to.</span></span></div>
+  <div class="olkey"><span><i style="background:#d9efe8"></i><span class="es">Riesgo bajo</span><span class="en">Low risk</span></span><span><i style="background:#f3e08a"></i><span class="es">Medio</span><span class="en">Medium</span></span><span><i style="background:#ff8a8a"></i><span class="es">Alto</span><span class="en">High</span></span><span class="mute"><span class="es">Probabilidad de niveles elevados según un modelo entrenado con el tiempo previsto y lo medido en 2026. La flecha indica hacia dónde sopla.</span><span class="en">Chance of elevated levels from a model trained on forecast weather and 2026 measurements. The arrow shows where the wind blows to.</span></span></div>
  </div>
 </section>
 
@@ -191,6 +191,9 @@ select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius
  <div class="wrap">
   <h2><span class="es">¿Desde qué dirección llegan las horas más sucias?</span><span class="en">Which direction do the dirtiest hours come from?</span></h2>
   <p style="max-width:70ch"><span class="es">Cada rosa muestra, para cada dirección del viento, qué parte de las horas con viento desde ahí estuvieron en el 10&nbsp;% más alto de esa estación. Las puntas que apuntan a una instalación son la evidencia a largo plazo. Las marcas de colores son las direcciones de cada fuente vista desde la estación.</span><span class="en">For each wind direction, each rose shows the share of hours with wind from there that were in the station's top 10%. Spikes pointing at a site are the long-term evidence. The coloured ticks are the directions of each source as seen from the station.</span></p>
+  <h3 style="margin-top:22px"><span class="es">Huellas: cómo llega cada contaminante</span><span class="en">Fingerprints: how each pollutant arrives</span></h3>
+  <p class="small mute" style="max-width:72ch"><span class="es">«×2» = las horas más altas son el doble de frecuentes que de media en esas condiciones. El humo de chimenea llega de día y con viento; las emisiones a ras de suelo llegan de noche o con viento flojo.</span><span class="en">"×2" = the highest hours are twice as frequent as average under those conditions. Chimney smoke arrives by day with wind; ground-level emissions arrive at night or in light wind.</span></p>
+  <div class="scroll"><table class="stack" id="fp"></table></div>
   <div class="roses" id="roses"></div>
  </div>
 </section>
@@ -212,6 +215,8 @@ select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius
     <li><b>Huella.</b> Benceno apunta a las baterías de coque; SO₂ a Aboño; PM10 que sube con viento fuerte, a las pilas de graneles del puerto; NO₂ en hora punta, al tráfico.</li>
     <li><b>Historial.</b> Se pondera con la rosa de contaminación de la estación (pestaña Estaciones).</li>
     <li><b>Triangulación.</b> Si una estación cercana también estaba a sotavento de una fuente y siguió limpia, esa fuente pierde peso.</li>
+    <li><b>Cómo llega.</b> Si sube sobre todo el SO₂, de día y con viento, se trata como humo de chimenea; si suben el benceno o el PM10 de noche o con viento flojo, como emisión a ras de suelo; si el modelo CAMS ve polvo africano, no se culpa a ninguna instalación.</li>
+    <li><b>Previsión.</b> Un modelo de gradient boosting aprende, con las previsiones meteorológicas archivadas de 2026 (viento a 10 y 100 m, altura de la capa de mezcla, temperatura, humedad y hora), cuándo suelen subir los niveles en el oeste.</li>
     <li><b>Confianza.</b> Alta si la primera opción supera el 60&nbsp;% y al menos dos estaciones coinciden; media por encima del 45&nbsp;%; si no, baja. Si dos instalaciones quedan casi empatadas se dice «zona industrial oeste».</li>
    </ol>
    <h3>Límites y notas sobre los datos</h3>
@@ -234,6 +239,8 @@ select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius
     <li><b>Fingerprint.</b> Benzene points to the coke ovens; SO₂ to Aboño; PM10 that rises with strong wind to the port's bulk piles; rush-hour NO₂ to traffic.</li>
     <li><b>History.</b> Weighted by the station's pollution rose (Stations tab).</li>
     <li><b>Triangulation.</b> If a nearby station was also downwind of a source and stayed clean, that source loses weight.</li>
+    <li><b>How it arrives.</b> If SO₂ leads the rise by day with wind, it is treated as chimney smoke; if benzene or PM10 rise at night or in light wind, as a ground-level emission; if the CAMS model shows African dust, no site is blamed.</li>
+    <li><b>Outlook.</b> A gradient-boosting model learns from 2026 archived weather forecasts (wind at 10 and 100 m, mixing height, temperature, humidity and hour) when levels in the west tend to rise.</li>
     <li><b>Confidence.</b> High when the top option is above 60% and at least two stations agree; medium above 45%; otherwise low. If two sites are nearly tied it says "western industrial zone".</li>
    </ol>
    <h3>Limits and data notes</h3>
@@ -282,7 +289,7 @@ function renderNow() {
   const n = D.now;
   document.getElementById('stamp').textContent = L('Datos hasta ', 'Data up to ') + fmtT(n.time);
   document.getElementById('headline').textContent = L(n.headline_es, n.headline_en);
-  document.getElementById('why').textContent = n.elevated.length ? L('Por qué: ', 'Why: ') + L(n.why_es, n.why_en) : L('El viento y los niveles de cada barrio, abajo.', 'Wind and each neighbourhood\'s levels are below.');
+  document.getElementById('why').textContent = n.elevated.length ? L('Por qué: ', 'Why: ') + L(n.why_es, n.why_en) + (n.mech && D.mechs[n.mech] ? '. ' + L('Cómo llega: ', 'How it arrives: ') + D.mechs[n.mech][lang] + '.' : '') : L('El viento y los niveles de cada barrio, abajo.', 'Wind and each neighbourhood\'s levels are below.');
   const wd = n.wd ?? 0;
   document.getElementById('wind').innerHTML = `<svg width="64" height="64" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="29" fill="none" stroke="var(--line)" stroke-width="2"/><text y="-17" text-anchor="middle" style="font-size:11px">N</text>${n.wd == null ? '' : `<g transform="rotate(${wd + 180})"><path d="M0,-22 L7,6 L0,1 L-7,6 Z" fill="var(--sea)"/></g>`}</svg>
    <div><div class="big">${esc(L(n.compass_es, n.compass_en))} · ${n.ws ?? '—'} m/s</div><div class="small mute">${n.calm ? L('Calma: aire estancado', 'Calm: stagnant air') : L('Viento desde el ', 'Wind from ') + esc(L(n.compass_es, n.compass_en)) + ' (' + (n.wd ?? '—') + '°), El Lauredal'}${D.aemet ? ' · ' + L('Puerto (AEMET): ', 'Port (AEMET): ') + Math.round(D.aemet.dd) + '° ' + D.aemet.vv + ' m/s' : ''}</div></div>`;
@@ -386,7 +393,7 @@ function renderEpisodes() {
   sel.innerHTML = `<option value="all">${L('Todos', 'All')}</option>` + keys.map(k => `<option value="${esc(k)}">${esc(lab(k))}</option>`).join('');
   sel.value = keys.includes(cur) ? cur : 'all';
   const rows = D.episodes.filter(e => sel.value === 'all' || e.likely === sel.value);
-  document.getElementById('epbody').innerHTML = rows.map(e => `<tr><td class="n">${esc(fmtT(e.start))}</td><td class="n">${e.hours}</td><td>${esc(e.stations.map(stName).join(', '))}</td><td>${esc(peakTxt(e))}</td><td class="n">${esc(windTxt(e))}</td><td><b>${esc(lab(e.likely))}</b> ${Math.round(e.p * 100)}%${e.hint ? `<br><span class="small mute">${L('la mezcla apunta a ', 'the mix points to ')}${esc(lab(e.hint))}</span>` : ''}</td><td>${esc(conf(e.confidence))}</td></tr>`).join('');
+  document.getElementById('epbody').innerHTML = rows.map(e => `<tr><td class="n">${esc(fmtT(e.start))}</td><td class="n">${e.hours}</td><td>${esc(e.stations.map(stName).join(', '))}</td><td>${esc(peakTxt(e))}</td><td class="n">${esc(windTxt(e))}</td><td><b>${esc(lab(e.likely))}</b> ${Math.round(e.p * 100)}%${e.mech && D.mechs[e.mech] ? `<br><span class="small mute">${esc(D.mechs[e.mech][lang])}</span>` : ''}${e.hint ? `<br><span class="small mute">${L('la mezcla apunta a ', 'the mix points to ')}${esc(lab(e.hint))}</span>` : ''}</td><td>${esc(conf(e.confidence))}</td></tr>`).join('');
 }
 document.getElementById('ep-filter').addEventListener('change', renderEpisodes);
 document.getElementById('copycsv').addEventListener('click', async () => {
@@ -431,6 +438,10 @@ function renderValid() {
   h += `<div class="scroll"><table class="vt"><thead><tr><th>${L('Estación', 'Station')}</th><th>${L('Contaminante', 'Pollutant')}</th><th>${L('Pico', 'Peak')}</th><th>${L('Fuente más cercana', 'Nearest source')}</th><th>${L('Apunta', 'Points at it')}</th></tr></thead><tbody>` +
     c.map(r => `<tr><td>${esc(stName(r.station))}</td><td>${esc(pl(r.pollutant))}</td><td class="n">${r.peak_dir}° ×${r.peak_ratio}</td><td>${esc(lab(r.nearest_source))} (${r.source_bearing}°)</td><td>${r.points_at_source ? L('sí', 'yes') : L('no', 'no')}</td></tr>`).join('') + '</tbody></table></div>';
   h += `<p class="small mute">${L('«×2» significa que, con viento desde esa dirección, las horas altas son el doble de frecuentes que de media.', '"×2" means that with wind from that direction, high hours are twice as frequent as on average.')}</p>`;
+  const bt = v.backtest;
+  if (bt) h += `<h3>${L('¿Acierta la previsión de 24 horas?', 'Does the 24-hour outlook work?')}</h3><p>${L(`Entrenado solo con datos hasta el ${bt.test_from} y probado en los meses siguientes (${bt.hours} horas): en el 20 % de horas que marcó como más arriesgadas, hubo niveles elevados el ${Math.round(bt.hit_rate_top20*100)} % de las veces, frente al ${Math.round(bt.event_rate_test*100)} % de media. AUC ${bt.auc} (0,5 = azar, 1 = perfecto).`, `Trained only on data up to ${bt.test_from} and tested on the following months (${bt.hours} hours): in the 20% of hours it flagged as riskiest, levels were elevated ${Math.round(bt.hit_rate_top20*100)}% of the time, against ${Math.round(bt.event_rate_test*100)}% on average. AUC ${bt.auc} (0.5 = chance, 1 = perfect).`)}</p>`;
+  const tr = v.trend;
+  if (tr && tr.rows) h += `<h3>${L('2026 frente a 2021–2023', '2026 versus 2021–2023')}</h3><div class="scroll"><table class="vt"><thead><tr><th>${L('Estación','Station')}</th><th>${L('Contaminante','Pollutant')}</th><th>2021–23</th><th>2026</th><th>${L('Cambio','Change')}</th></tr></thead><tbody>` + tr.rows.map(r => `<tr><td>${esc(stName(r.station))}</td><td>${esc(pl(r.pollutant))}</td><td class="n">${r.mean_2021_23}</td><td class="n">${r.mean_2026}</td><td class="n">${r.change_pct > 0 ? '+' : ''}${r.change_pct}%</td></tr>`).join('') + `</tbody></table></div><p class="small mute">${L('Medias anuales en µg/m³. 2026 = enero–noviembre. No se encontraron los ficheros de 2024 y 2025.', 'Yearly means in µg/m³. 2026 = January–November. The 2024 and 2025 files were not found.')}</p>`;
   document.getElementById('valid').innerHTML = h;
 }
 
@@ -445,6 +456,14 @@ function renderOutlook() {
   if (topUp) t += ' ' + L(`El viento previsto pondría a Jove a sotavento de «${lab(topUp[0])}» durante ${topUp[1]} h.`, `The forecast wind would put Jove downwind of “${lab(topUp[0])}” for ${topUp[1]} h.`);
   sum.textContent = t;
 }
+function renderFingerprints() {
+  const rows = (D.validation && D.validation.fingerprints) || [];
+  const KIND = {chimenea:['Humo de chimenea','Chimney smoke'], ras_suelo:['A ras de suelo','Ground level'], mixto:['Mixto','Mixed'], difuso:['Sin dirección clara','No clear direction']};
+  const x = v => v == null ? '—' : '×' + v.toFixed(1);
+  const cmp = d => { const es=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'], en=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']; const i=Math.round((d%360)/22.5)%16; return L(es[i],en[i]); };
+  document.getElementById('fp').innerHTML = `<thead><tr><th>${L('Estación','Station')}</th><th>${L('Contaminante','Pollutant')}</th><th>${L('Llega desde','Comes from')}</th><th>${L('Apunta a','Points at')}</th><th>${L('Tipo','Type')}</th><th>${L('Día','Day')}</th><th>${L('Noche','Night')}</th><th>${L('Viento ≥2 m/s','Wind ≥2 m/s')}</th><th>${L('Calma','Calm')}</th></tr></thead><tbody>` +
+    rows.filter(r => r.peak_lift >= 1.5).map(r => `<tr><td>${esc(stName(r.station))}</td><td>${esc(pl(r.pollutant))}</td><td class="n">${cmp(r.peak_dir)} (${r.peak_dir}°) ${x(r.peak_lift)}${r.peak_regime === 'flojo' ? '<br><span class="small mute">' + L('con viento flojo', 'in light wind') + '</span>' : ''}</td><td>${r.nearest ? esc(lab(r.nearest)) : '—'}</td><td>${esc(L(...(KIND[r.kind]||['—','—'])))}</td><td class="n">${x(r.lift_day)}</td><td class="n">${x(r.lift_night)}</td><td class="n">${x(r.lift_strong)}</td><td class="n">${x(r.lift_calm)}</td></tr>`).join('') + '</tbody>';
+}
 // ---- views & language
 const VIEWS = {ahora:['v-ahora','v-ahora3','v-ahora2'], episodios:['v-episodios'], estaciones:['v-estaciones'], metodo:['v-metodo']};
 function show() {
@@ -457,7 +476,7 @@ function setLang(l) {
   lang = l; document.documentElement.dataset.lang = l; document.documentElement.lang = l;
   document.getElementById('l-es').setAttribute('aria-pressed', l === 'es'); document.getElementById('l-en').setAttribute('aria-pressed', l === 'en');
   try { localStorage.setItem('aire-lang', l); } catch(e) {}
-  renderNow(); renderOutlook(); renderRecent(); renderEpisodes(); renderRoses(); renderValid(); drawMap(); drawChart();
+  renderNow(); renderOutlook(); renderRecent(); renderEpisodes(); renderFingerprints(); renderRoses(); renderValid(); drawMap(); drawChart();
 }
 document.getElementById('l-es').addEventListener('click', () => setLang('es'));
 document.getElementById('l-en').addEventListener('click', () => setLang('en'));

@@ -1,0 +1,82 @@
+{
+ "note": "Jan\u2013Nov 2026 vs 2021\u20132023 yearly means, same stations; 2024\u20132025 files not found on the portal",
+ "rows": [
+  {
+   "station": "argentina",
+   "pollutant": "PM10",
+   "mean_2021_23": 35.4,
+   "mean_2026": 23.6,
+   "change_pct": -33
+  },
+  {
+   "station": "argentina",
+   "pollutant": "SO2",
+   "mean_2021_23": 4.4,
+   "mean_2026": 5.4,
+   "change_pct": 21
+  },
+  {
+   "station": "argentina",
+   "pollutant": "NO2",
+   "mean_2021_23": 18.6,
+   "mean_2026": 15.3,
+   "change_pct": -18
+  },
+  {
+   "station": "constitucion",
+   "pollutant": "PM10",
+   "mean_2021_23": 29.7,
+   "mean_2026": 20.4,
+   "change_pct": -31
+  },
+  {
+   "station": "constitucion",
+   "pollutant": "SO2",
+   "mean_2021_23": 2.2,
+   "mean_2026": 1.6,
+   "change_pct": -28
+  },
+  {
+   "station": "constitucion",
+   "pollutant": "NO2",
+   "mean_2021_23": 20.6,
+   "mean_2026": 15.9,
+   "change_pct": -23
+  },
+  {
+   "station": "castilla",
+   "pollutant": "PM10",
+   "mean_2021_23": 22.6,
+   "mean_2026": 18.0,
+   "change_pct": -21
+  },
+  {
+   "station": "castilla",
+   "pollutant": "SO2",
+   "mean_2021_23": 3.6,
+   "mean_2026": 2.1,
+   "change_pct": -41
+  },
+  {
+   "station": "castilla",
+   "pollutant": "NO2",
+   "mean_2021_23": 15.3,
+   "mean_2026": 10.1,
+   "change_pct": -34
+  },
+  {
+   "station": "santabarbara",
+   "pollutant": "PM10",
+   "mean_2021_23": 20.0,
+   "mean_2026": 20.3,
+   "change_pct": 1
+  },
+  {
+   "station": "santabarbara",
+   "pollutant": "NO2",
+   "mean_2021_23": 14.7,
+   "mean_2026": 9.8,
+   "change_pct": -33
+  }
+ ]
+}

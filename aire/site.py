@@ -36,6 +36,17 @@ WHY = {
 }
 
 
+MECHS = {
+    "chimenea": ("humo de chimenea: llega de día, con viento", "chimney smoke: arrives by day, carried by wind"),
+    "ras_suelo": ("emisión a ras de suelo: de noche o con viento flojo", "ground-level emission: at night or in light wind"),
+    "viento_polvo": ("polvo levantado por viento fuerte", "dust lifted by strong wind"),
+    "trafico": ("tráfico (NO₂)", "traffic (NO₂)"),
+    "polvo": ("polvo africano", "African dust"),
+    "mixto": ("mezcla de causas", "mixed causes"),
+    "chimenea_": ("", ""),
+}
+
+
 def _f(x, nd=1):
     if x is None:
         return None
@@ -80,6 +91,7 @@ def _now_block(panel, hour_attr, at):
             "compass_es": compass(wd, "es"), "compass_en": compass(wd, "en"),
             "elevated": elevated, "label": label, "confidence": h["confidence"] if elevated else "",
             "calm_attr": bool(h.get("calm", False)) if elevated else False,
+            "mech": (h.get("mech", "") or "") if elevated else "",
             "probs": probs, "headline_es": es, "headline_en": en, "why_es": why[0], "why_en": why[1]}
 
 
@@ -90,6 +102,7 @@ def _episode_rows(ep: pd.DataFrame, since: pd.Timestamp):
             "start": e["start"].isoformat(), "end": e["end"].isoformat(), "hours": int(e["hours"]),
             "stations": e["stations"], "pollutants": e["pollutants"], "peaks": e["peaks"],
             "likely": e["likely"], "p": e["p_likely"], "confidence": e["confidence"],
+            "mech": e.get("mech", "") if isinstance(e.get("mech", ""), str) else "",
             "calm_share": e["calm_share"], "hint": e["hint"] if isinstance(e.get("hint"), str) else None, "wd": _f(e["wind_dir"], 0), "ws": e["wind_speed"],
             "compass_es": compass(e["wind_dir"], "es") if e["wind_dir"] is not None else "—",
             "compass_en": compass(e["wind_dir"], "en") if e["wind_dir"] is not None else "—",
@@ -125,7 +138,10 @@ def build_payload(panel, roses, station_attr, hour_attr, ep, at=None, simulated=
     series["ws"] = [_f(v) for v in w["ws"]]
 
     rose_out = {}
-    for (k, p), r in roses.items():
+    for key, r in roses.items():
+        if not isinstance(key, tuple):
+            continue
+        k, p = key
         rose_out.setdefault(k, {})[p] = {"cpf": [_f(v, 3) for v in r["cpf"]], "thr": _f(r["thr"])}
 
     year_ago = at.tz_convert(TZ) - pd.Timedelta(days=365)
@@ -141,6 +157,7 @@ def build_payload(panel, roses, station_attr, hour_attr, ep, at=None, simulated=
         "sources": [{"key": s.key, "es": s.name_es, "en": s.name_en, "lat": s.lat, "lon": s.lon,
                      "verify": s.verify} for s in SOURCES],
         "labels": {k: {"es": v[0], "en": v[1]} for k, v in LABELS.items()},
+        "mechs": {k: {"es": v[0], "en": v[1]} for k, v in MECHS.items()},
         "now": _now_block(panel, hour_attr, at),
         "barrios": aqi.barrio_verdicts(panel, at),
         "series": series,
@@ -154,9 +171,9 @@ def build_payload(panel, roses, station_attr, hour_attr, ep, at=None, simulated=
                      "hours": int(sum(f[["PM10", "SO2", "NO2"]].notna().any(axis=1).sum() for f in panel.values()))},
     }
     if store is not None:
-        from .outlook import outlook
+        from .outlook import outlook, outlook_model
         try:
-            payload["outlook"] = outlook(panel, Path(store) / "forecast.json", at)
+            payload["outlook"] = outlook_model(panel, Path(store), at) or outlook(panel, Path(store) / "forecast.json", at)
         except Exception as e:      # outlook is optional
             print("[site] outlook failed:", e)
         ap = Path(store) / "aemet.json"
