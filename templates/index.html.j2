@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es" data-lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aire Oeste Gijón</title>
+<meta name="claude:search" content="A bilingual Spanish/English air-quality site for the west side of Gijón that shows current pollution by neighbourhood and estimates the likely source of each spike from wind direction and pollutant mix. It has a map with stations, industrial sites and an upwind cone, a 48-hour chart, an episode log and pollution roses per station. Like an air-quality index app combined with a source tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE civic data desk: calm, exact, never alarmist
+   IDEA a harbour wind board crossed with a station bulletin
+   PICTURE plan of west Gijón: stations by air band, industrial sites, live upwind cone
+   COLOUR white / night slate, ink, Cantabrian blue, smoke grey, signal red for the likely source; EEA band colours
+   TYPE Archivo expanded 800 for titles + Archivo text
+   LAYOUT laptop: headline+barrios left, map right; phone: headline, map, barrios */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1417);--ink:light-dark(#121416,#e8ecee);--mute:light-dark(#5d666c,#9aa5ab);--line:light-dark(#dfe3e5,#263137);--panel:light-dark(#f3f5f6,#162026);--sea:light-dark(#0a4c8c,#5fa4e8);--smoke:light-dark(#8a9399,#6f7b82);--red:light-dark(#d6002a,#ff4d6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,40px)}h3{font-size:19px}
+a{color:var(--sea)}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+html[data-lang=es] .en,html[data-lang=en] .es{display:none}
+.mute{color:var(--mute)}.small{font-size:14px}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;color:#111}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);padding:12px max(5vw,16px);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;position:sticky;top:0;background:var(--bg);z-index:5}
+.brand{font-weight:800;font-stretch:118%;font-size:20px;letter-spacing:-.02em;margin-right:auto}
+.brand b{color:var(--sea)}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a,.lang button{font:600 15px Archivo,sans-serif;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.lang{display:flex;border:1px solid var(--line);border-radius:10px;padding:2px}
+.lang button{border:0;background:none;cursor:pointer;min-width:44px;justify-content:center}
+.lang button[aria-pressed=true]{background:var(--panel);color:var(--sea)}
+:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.demo{background:var(--red);color:#fff;font-size:14px;padding:7px max(5vw,16px)}
+</style>
+<header>
+  <div class="brand">Aire <b>Oeste</b> · Gijón</div>
+  <nav aria-label="Secciones">
+    <a href="#ahora" data-v="ahora"><span class="es">Ahora</span><span class="en">Now</span></a>
+    <a href="#episodios" data-v="episodios"><span class="es">Episodios</span><span class="en">Episodes</span></a>
+    <a href="#estaciones" data-v="estaciones"><span class="es">Estaciones</span><span class="en">Stations</span></a>
+    <a href="#metodo" data-v="metodo"><span class="es">Método</span><span class="en">Method</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Idioma / Language">
+    <button id="l-es" aria-pressed="true">ES</button><button id="l-en" aria-pressed="false">EN</button>
+  </div>
+</header>
+{% if simulated %}<div class="demo"><span class="es">Datos simulados para la demo: no son mediciones reales de Gijón.</span><span class="en">Simulated data for the demo: these are not real Gijón measurements.</span></div>{% endif %}
+
+<style>
+.view{display:none}.view.on{display:block}
+.first{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:start}
+.stamp{font-size:14px;color:var(--mute);margin:0 0 10px}
+.headline{font-size:clamp(26px,3vw,38px)}
+.why{font-size:17px;margin:12px 0 0}
+.wind{display:flex;gap:18px;align-items:center;margin:20px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
+.wind svg{flex:none}
+.wind .big{font-size:30px;font-weight:800;font-stretch:112%;line-height:1;white-space:nowrap}
+.probs{margin:14px 0 0;display:grid;gap:6px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 120px 3em;gap:10px;align-items:center;font-size:14px}
+.pbar{height:10px;background:var(--panel);border-radius:5px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--smoke)}
+.prow.top .pbar i{background:var(--red)}.prow span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.barrios{list-style:none;margin:18px 0 0;padding:0;border-top:2px solid var(--ink)}
+.barrios li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.barrios b{font-weight:700}.barrios .v{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.mapbox{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.fig{position:relative;min-height:420px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;font:13px Archivo,sans-serif;fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;font-size:13px;border-top:1px solid var(--line);background:var(--bg)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+@media(min-width:901px){ #mapfig{min-height:600px}}
+@media(max-width:900px){.first{grid-template-columns:minmax(0,1fr)}#mapfig{min-height:0;aspect-ratio:4/3}}
+@media(max-width:600px){header{position:static}nav a{padding:10px 9px}}
+</style>
+<main>
+<section class="view band" id="v-ahora">
+ <div class="wrap first">
+  <div>
+    <p class="stamp" id="stamp"></p>
+    <h1 class="headline" id="headline"></h1>
+    <p class="why" id="why"></p>
+    <div class="wind" id="wind"></div>
+    <div id="probs-wrap"><h3><span class="es">¿De dónde viene?</span><span class="en">Where is it coming from?</span></h3><div class="probs" id="probs"></div></div>
+    <ul class="barrios" id="barrios" aria-label="Barrios"></ul>
+  </div>
+  <div class="mapbox">
+    <div class="fig" id="mapfig"><svg id="map" role="img" aria-label="Mapa del oeste de Gijón"></svg></div>
+    <div class="legend" id="maplegend"></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.ol{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;margin-top:14px}
+.ol div{border-radius:4px;padding:6px 0 4px;text-align:center;font-size:12px;line-height:1.2;color:#111;min-height:62px}
+.ol .baja{background:#d9efe8}.ol .media{background:#f3e08a}.ol .alta{background:#ff8a8a}
+.ol svg{display:block;margin:2px auto}
+.olkey{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;margin-top:8px}.olkey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media(max-width:760px){.ol{grid-template-columns:repeat(12,minmax(0,1fr))}}
+</style>
+<section class="view band sec" id="v-ahora3">
+ <div class="wrap">
+  <h2 id="ol-title"><span class="es">Próximas 24 horas en Jove y La Calzada</span><span class="en">Next 24 hours in Jove and La Calzada</span></h2>
+  <p id="ol-sum" style="max-width:70ch;margin:8px 0 0"></p>
+  <div class="ol" id="ol"></div>
+  <div class="olkey"><span><i style="background:#d9efe8"></i><span class="es">Riesgo bajo</span><span class="en">Low risk</span></span><span><i style="background:#f3e08a"></i><span class="es">Medio</span><span class="en">Medium</span></span><span><i style="background:#ff8a8a"></i><span class="es">Alto</span><span class="en">High</span></span><span class="mute"><span class="es">Probabilidad de niveles elevados con ese viento, según el historial de 2026. La flecha indica hacia dónde sopla.</span><span class="en">Chance of elevated levels with that wind, based on the 2026 record. The arrow shows where the wind blows to.</span></span></div>
+ </div>
+</section>
+
+<style>
+.sec{border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3vw,44px);align-items:start}
+.chart{min-height:260px;margin-top:10px}
+.eplist{list-style:none;padding:0;margin:12px 0 0}
+.eplist li{padding:12px 0;border-bottom:1px solid var(--line)}
+.eplist .t{font-weight:700}.eplist .s{font-size:14px;color:var(--mute)}
+.swatch{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;margin-top:8px}.swatch i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:4px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view band sec" id="v-ahora2">
+ <div class="wrap two">
+  <div>
+    <h2><span class="es">Últimas 48 horas en el oeste</span><span class="en">The last 48 hours in the west</span></h2>
+    <div class="fig chart" id="chartfig"><svg id="chart" role="img" aria-label="PM10 y benceno, últimas 48 horas"></svg></div>
+    <div class="swatch" id="chartkey"></div>
+  </div>
+  <div>
+    <h2><span class="es">Episodios recientes</span><span class="en">Recent episodes</span></h2>
+    <ul class="eplist" id="recent"></ul>
+    <p class="small"><a href="#episodios"><span class="es">Ver el registro completo</span><span class="en">See the full log</span></a></p>
+  </div>
+ </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin:18px 0}
+.kpi{border-top:2px solid var(--ink);padding-top:8px}.kpi b{display:block;font-size:clamp(28px,3vw,40px);font-weight:800;font-stretch:112%;line-height:1.1}
+.bars{display:grid;gap:8px;margin:12px 0 26px}
+.brow{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5em;gap:12px;align-items:center;font-size:14px}
+.btrack{height:14px;background:var(--panel);border-radius:3px;overflow:hidden}.btrack i{display:block;height:100%;background:var(--sea)}
+.brow span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.btn{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);flex:none}.brow{grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em}}
+</style>
+<section class="view band" id="v-episodios">
+ <div class="wrap">
+  <h2 id="ep-title"></h2>
+  <div class="kpis" id="kpis"></div>
+  <h3><span class="es">Horas de episodio por origen probable, último año</span><span class="en">Episode hours by likely source, last year</span></h3>
+  <div class="bars" id="bars"></div>
+  <h3><span class="es">Registro de los últimos 90 días</span><span class="en">Log for the last 90 days</span></h3>
+  <div class="tools">
+    <label for="ep-filter" class="small"><span class="es">Origen</span><span class="en">Source</span></label>
+    <select id="ep-filter"></select>
+    <button class="btn" id="copycsv"><span class="es">Copiar CSV</span><span class="en">Copy CSV</span></button>
+    <a class="small" href="data/episodios.csv"><span class="es">Descargar CSV completo</span><span class="en">Download full CSV</span></a>
+    <span class="small mute" id="copied" aria-live="polite"></span>
+  </div>
+  <div class="scroll"><table class="stack" id="eptable"><thead><tr>
+    <th><span class="es">Inicio</span><span class="en">Start</span></th><th><span class="es">Horas</span><span class="en">Hours</span></th>
+    <th><span class="es">Estaciones</span><span class="en">Stations</span></th><th><span class="es">Pico</span><span class="en">Peak</span></th>
+    <th><span class="es">Viento</span><span class="en">Wind</span></th><th><span class="es">Origen probable</span><span class="en">Likely source</span></th>
+    <th><span class="es">Confianza</span><span class="en">Confidence</span></th></tr></thead><tbody id="epbody"></tbody></table></div>
+ </div>
+</section>
+
+<style>
+.roses{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;margin-top:18px}
+.rose{border:1px solid var(--line);border-radius:12px;padding:12px}
+.rose .fig{min-height:250px}
+.rose p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+</style>
+<section class="view band" id="v-estaciones">
+ <div class="wrap">
+  <h2><span class="es">¿Desde qué dirección llegan las horas más sucias?</span><span class="en">Which direction do the dirtiest hours come from?</span></h2>
+  <p style="max-width:70ch"><span class="es">Cada rosa muestra, para cada dirección del viento, qué parte de las horas con viento desde ahí estuvieron en el 10&nbsp;% más alto de esa estación. Las puntas que apuntan a una instalación son la evidencia a largo plazo. Las marcas de colores son las direcciones de cada fuente vista desde la estación.</span><span class="en">For each wind direction, each rose shows the share of hours with wind from there that were in the station's top 10%. Spikes pointing at a site are the long-term evidence. The coloured ticks are the directions of each source as seen from the station.</span></p>
+  <div class="roses" id="roses"></div>
+ </div>
+</section>
+
+<style>
+.prose{max-width:72ch}.prose h3{margin:28px 0 6px}.prose li{margin:4px 0}
+.vt td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<section class="view band" id="v-metodo">
+ <div class="wrap prose">
+  <h2><span class="es">Cómo se calcula el «origen probable»</span><span class="en">How the "likely source" is worked out</span></h2>
+  <div class="es">
+   <p>Esta web no mide nada nuevo. Combina los datos horarios de la red de calidad del aire con el viento para estimar de dónde viene más probablemente cada subida. Es una estimación, no una medición oficial ni una acusación.</p>
+   <h3>Paso a paso</h3>
+   <ol>
+    <li><b>Línea base.</b> Para cada estación, contaminante y hora del día, la mediana de los 30 días anteriores. Una hora está <i>elevada</i> si supera 1,6 veces esa base y un mínimo absoluto (PM10 35, SO₂ 20, benceno 3, NO₂ 60 µg/m³).</li>
+    <li><b>Viento.</b> Media vectorial de las dos últimas horas en el mástil más cercano (El Lauredal para el oeste). Con menos de 1 m/s no se señala ninguna dirección: se marca como aire estancado.</li>
+    <li><b>Cono a barlovento.</b> Cada fuente puntúa según lo bien que cae dentro del cono desde donde sopla el viento. El cono es más ancho con viento flojo.</li>
+    <li><b>Huella.</b> Benceno apunta a las baterías de coque; SO₂ a Aboño; PM10 que sube con viento fuerte, a las pilas de graneles del puerto; NO₂ en hora punta, al tráfico.</li>
+    <li><b>Historial.</b> Se pondera con la rosa de contaminación de la estación (pestaña Estaciones).</li>
+    <li><b>Triangulación.</b> Si una estación cercana también estaba a sotavento de una fuente y siguió limpia, esa fuente pierde peso.</li>
+    <li><b>Confianza.</b> Alta si la primera opción supera el 60&nbsp;% y al menos dos estaciones coinciden; media por encima del 45&nbsp;%; si no, baja. Si dos instalaciones quedan casi empatadas se dice «zona industrial oeste».</li>
+   </ol>
+   <h3>Límites y notas sobre los datos</h3>
+   <ul>
+    <li>Con viento flojo (menos de 1 m/s) no se señala dirección. Muchos episodios del oeste son nocturnos y con casi calma; en esos casos el nombre de la fuente sale solo de la mezcla de contaminantes y la cercanía, y la confianza es baja.</li>
+    <li>El mástil de El Lauredal casi nunca registra viento del este (posible apantallamiento), así que esa dirección está poco representada.</li>
+    <li>La posición de la siderurgia en el mapa es la que mejor encaja con los datos de 2026 dentro del valle de Veriña; la planta es grande y el punto exacto de emisión puede variar.</li>
+    <li>Las instalaciones cambian: el Sínter B paró el 31 de diciembre de 2025 y el grupo 2 de Aboño funciona con gas desde julio de 2025. Por eso el análisis usa solo datos de 2026.</li>
+    <li>Los días con polvo africano (modelo CAMS) no se atribuyen a ninguna instalación.</li>
+    <li>Datos horarios provisionales; el PM10 no está corregido. Hermanos Felgueroso no emite datos desde 2021 y el PM10 de Montevil apenas tiene datos en 2026.</li>
+   </ul>
+  </div>
+  <div class="en">
+   <p>This site measures nothing new. It combines the air-quality network's hourly data with the wind to estimate where each rise most probably comes from. It is an estimate, not an official measurement or an accusation.</p>
+   <h3>Step by step</h3>
+   <ol>
+    <li><b>Baseline.</b> For each station, pollutant and hour of the day, the median of the previous 30 days. An hour is <i>elevated</i> when it is above 1.6× that baseline and an absolute floor (PM10 35, SO₂ 20, benzene 3, NO₂ 60 µg/m³).</li>
+    <li><b>Wind.</b> Vector mean of the last two hours at the nearest mast (El Lauredal for the west). Below 1 m/s no direction is claimed: it's marked as stagnant air.</li>
+    <li><b>Upwind cone.</b> Each source scores by how well it sits in the cone the wind is blowing from. The cone widens in light wind.</li>
+    <li><b>Fingerprint.</b> Benzene points to the coke ovens; SO₂ to Aboño; PM10 that rises with strong wind to the port's bulk piles; rush-hour NO₂ to traffic.</li>
+    <li><b>History.</b> Weighted by the station's pollution rose (Stations tab).</li>
+    <li><b>Triangulation.</b> If a nearby station was also downwind of a source and stayed clean, that source loses weight.</li>
+    <li><b>Confidence.</b> High when the top option is above 60% and at least two stations agree; medium above 45%; otherwise low. If two sites are nearly tied it says "western industrial zone".</li>
+   </ol>
+   <h3>Limits and data notes</h3>
+   <ul>
+    <li>In light wind (under 1 m/s) no direction is claimed. Many west-side episodes happen at night in near-calm; then the source name comes only from the pollutant mix and proximity, at low confidence.</li>
+    <li>The El Lauredal mast almost never records wind from the east (possibly sheltered), so that direction is under-represented.</li>
+    <li>The steelworks point on the map is where the 2026 data fit best inside the Veriña valley; the plant is large and the actual emission point can vary.</li>
+    <li>The plants change: Sinter B stopped on 31 Dec 2025 and Aboño unit 2 has run on gas since July 2025. So the analysis uses 2026 data only.</li>
+    <li>Days with African dust (CAMS model) are not blamed on any site.</li>
+    <li>Hourly data are provisional; PM10 is uncorrected. Hermanos Felgueroso has sent no data since 2021 and Montevil's PM10 barely reports in 2026.</li>
+   </ul>
+  </div>
+  <h3><span class="es">Comprobación</span><span class="en">Check</span></h3>
+  <div id="valid"></div>
+  <h3><span class="es">Datos</span><span class="en">Data</span></h3>
+  <p><span class="es">Calidad del aire: Ayuntamiento de Gijón, datos abiertos (horarios, desde 2000). Índice: bandas del Índice Europeo de Calidad del Aire (AEMA). Código abierto.</span><span class="en">Air quality: Gijón City Council open data (hourly, since 2000). Index: European Air Quality Index bands (EEA). Open source.</span> <a href="https://datos.gob.es/es/catalogo/l01330241-calidad-del-aire-estaciones1">datos.gob.es</a></p>
+ </div>
+</section>
+</main>
+
+<style>
+footer{border-top:1px solid var(--line);padding:20px max(5vw,16px);font-size:14px;color:var(--mute)}
+</style>
+<footer><div class="wrap"><span class="es">Aire Oeste · estimaciones abiertas, no mediciones oficiales. Datos generados:</span><span class="en">Aire Oeste · open estimates, not official measurements. Data built:</span> <span id="gen"></span></div></footer>
+
+<script id="payload" type="application/json">{{ data }}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('payload').textContent);
+const BAND = ['#50f0e6','#50ccaa','#f0e641','#ff5050','#960032','#7d2181'];
+const BANDN = [['Buena','Good'],['Razonable','Fair'],['Regular','Moderate'],['Mala','Poor'],['Muy mala','Very poor'],['Extremadamente mala','Extremely poor']];
+const SRC_COL = {siderurgia:'var(--red)', musel:'#7a5cff', abono:'#e08a00'};
+const PL = {PM10:'PM10',PM25:'PM2,5',SO2:'SO₂',NO2:'NO₂',BEN:['Benceno','Benzene'],O3:'O₃'};
+let lang = 'es';
+try { lang = localStorage.getItem('aire-lang') || 'es'; } catch(e) {}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L = (es, en) => lang === 'es' ? es : en;
+const pl = p => { const v = PL[p] || p; return Array.isArray(v) ? L(v[0], v[1]) : v; };
+const lab = k => D.labels[k] ? D.labels[k][lang] : k;
+const stName = k => (D.stations.find(s => s.key === k) || {name:k}).name;
+const conf = c => ({alta:L('alta','high'),media:L('media','medium'),baja:L('baja','low')}[c] || '—');
+const fmtT = iso => new Date(iso).toLocaleString(L('es-ES','en-GB'), {timeZone:'Europe/Madrid', weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+const textCol = b => b >= 4 ? '#fff' : '#111';
+
+function renderNow() {
+  const n = D.now;
+  document.getElementById('stamp').textContent = L('Datos hasta ', 'Data up to ') + fmtT(n.time);
+  document.getElementById('headline').textContent = L(n.headline_es, n.headline_en);
+  document.getElementById('why').textContent = n.elevated.length ? L('Por qué: ', 'Why: ') + L(n.why_es, n.why_en) : L('El viento y los niveles de cada barrio, abajo.', 'Wind and each neighbourhood\'s levels are below.');
+  const wd = n.wd ?? 0;
+  document.getElementById('wind').innerHTML = `<svg width="64" height="64" viewBox="-32 -32 64 64" aria-hidden="true"><circle r="29" fill="none" stroke="var(--line)" stroke-width="2"/><text y="-17" text-anchor="middle" style="font-size:11px">N</text>${n.wd == null ? '' : `<g transform="rotate(${wd + 180})"><path d="M0,-22 L7,6 L0,1 L-7,6 Z" fill="var(--sea)"/></g>`}</svg>
+   <div><div class="big">${esc(L(n.compass_es, n.compass_en))} · ${n.ws ?? '—'} m/s</div><div class="small mute">${n.calm ? L('Calma: aire estancado', 'Calm: stagnant air') : L('Viento desde el ', 'Wind from ') + esc(L(n.compass_es, n.compass_en)) + ' (' + (n.wd ?? '—') + '°), El Lauredal'}</div></div>`;
+  const pw = document.getElementById('probs-wrap');
+  pw.style.display = n.probs.length ? '' : 'none';
+  document.getElementById('probs').innerHTML = n.probs.map(([k, p], i) => `<div class="prow ${i === 0 ? 'top' : ''}"><span>${esc(lab(k))}</span><div class="pbar"><i style="width:${Math.round(p * 100)}%"></i></div><span>${Math.round(p * 100)}%</span></div>`).join('');
+  document.getElementById('barrios').innerHTML = D.barrios.map(b => b.band == null ? `<li><b>${esc(b.barrio)}</b><span class="mute small">${L('sin datos','no data')}</span></li>` :
+    `<li><b>${esc(b.barrio)}</b><span class="chip" style="background:${BAND[b.band]};color:${textCol(b.band)}">${esc(L(b.band_es, b.band_en))}</span><span class="v">${esc(L(b.verdict_es, b.verdict_en))} · ${esc(pl(b.driver))} ${b.pollutants[b.driver].value} µg/m³ · ${esc(stName(b.station))}</span></li>`).join('');
+  document.getElementById('gen').textContent = fmtT(D.generated);
+}
+
+// ---- map
+const map = document.getElementById('map');
+const LON0 = -5.69, LAT0 = 43.536, KX = Math.cos(LAT0 * Math.PI / 180);
+const EXT = {x0:-0.05, x1:0.042, y0:-0.022, y1:0.027};
+const SL = {musel:[14, 4, 'start'], abono:[0, -24, 'middle'], siderurgia:[0, 26, 'middle']};
+const STL = {lauredal:[12, -6, 'start'], argentina:[12, 16, 'start'], felgueroso:[12, 4, 'start'], constitucion:[12, 4, 'start'], castilla:[0, -14, 'middle']};
+const SHORT = {siderurgia:{es:'Siderurgia (Veriña)', en:'Steelworks (Veriña)'}, musel:{es:'El Musel, graneles', en:'El Musel bulk terminal'}, abono:{es:'Aboño', en:'Aboño'}};
+function drawMap() {
+  const W = map.clientWidth, H = map.clientHeight; if (!W) return;
+  const pad = 26, sx = (W - 2 * pad) / (EXT.x1 - EXT.x0), sy = (H - 2 * pad) / (EXT.y1 - EXT.y0), s = Math.min(sx, sy);
+  const cx = W / 2 - s * (EXT.x0 + EXT.x1) / 2, cy = H / 2 + s * (EXT.y0 + EXT.y1) / 2;
+  const P = (lat, lon) => [cx + s * (lon - LON0) * KX, cy - s * (lat - LAT0)];
+  const km = s / 111.32; // px per km (lat)
+  const n = D.now, lau = D.stations.find(x => x.key === 'lauredal');
+  let g = '';
+  for (let i = -6; i <= 6; i++) { const x = cx + i * km; g += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="var(--line)"/>`; const y = cy + i * km; g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="var(--line)"/>`; }
+  let cone = '';
+  if (n.wd != null && !n.calm) {
+    const [x, y] = P(lau.lat, lau.lon), half = 18 + 25 / Math.max(n.ws, 0.5), r = 5.5 * km;
+    const pt = a => [x + r * Math.sin(a * Math.PI / 180), y - r * Math.cos(a * Math.PI / 180)];
+    const a1 = pt(n.wd - half), a2 = pt(n.wd + half);
+    cone = `<path d="M${x},${y} L${a1} A${r},${r} 0 0 1 ${a2} Z" fill="var(--sea)" fill-opacity=".13" stroke="var(--sea)" stroke-opacity=".5" stroke-dasharray="4 4"/>`;
+    const [ex, ey] = pt(n.wd); cone += `<text x="${(x + ex) / 2}" y="${(y + ey) / 2}" text-anchor="middle" style="fill:var(--sea);font-weight:600">${esc(L('viene de aquí', 'air comes from here'))}</text>`;
+  }
+  let src = '';
+  for (const so of D.sources) {
+    const [x, y] = P(so.lat, so.lon), hot = n.label === so.key || (n.label === 'oeste');
+    src += `<g><rect x="${x - 9}" y="${y - 9}" width="18" height="18" rx="3" fill="${SRC_COL[so.key]}" ${hot ? 'stroke="var(--ink)" stroke-width="3"' : 'opacity=".85"'}/><rect x="${x - 3}" y="${y - 17}" width="6" height="9" fill="${SRC_COL[so.key]}"/>
+      <text x="${x + SL[so.key][0]}" y="${y + SL[so.key][1]}" text-anchor="${SL[so.key][2]}" style="font-weight:${hot ? 700 : 500}">${esc(SHORT[so.key][lang])}</text></g>`;
+  }
+  let st = '';
+  for (const x of D.stations) {
+    const [px, py] = P(x.lat, x.lon), elev = n.elevated.some(e => e.station === x.key);
+    const col = x.band == null ? 'var(--smoke)' : BAND[x.band];
+    st += `<g>${elev ? `<circle cx="${px}" cy="${py}" r="15" fill="none" stroke="var(--red)" stroke-width="2.5"/>` : ''}<circle cx="${px}" cy="${py}" r="8" fill="${col}" stroke="var(--ink)" stroke-width="1.5"/>
+      ${W < 520 && ['constitucion','felgueroso'].includes(x.key) ? '' : `<text x="${px + (STL[x.key] || [12, 4, 'start'])[0]}" y="${py + (STL[x.key] || [12, 4])[1]}" text-anchor="${(STL[x.key] || [0, 0, 'start'])[2]}">${esc(W < 620 ? x.name.replace('Avda. ', '').replace('Hnos. ', '') : x.name)}</text>`}</g>`;
+  }
+  const [bx, by] = [W - pad - km, H - 14];
+  map.innerHTML = g + `<text x="${pad}" y="${pad}" style="fill:var(--sea);font-weight:600">↑ ${esc(L('Mar Cantábrico (norte)', 'Bay of Biscay (north)'))}</text>` + cone + src + st +
+    `<line x1="${bx}" y1="${by}" x2="${bx + km}" y2="${by}" stroke="var(--ink)" stroke-width="3"/><text x="${bx + km / 2}" y="${by - 7}" text-anchor="middle">1 km</text>`;
+  document.getElementById('maplegend').innerHTML = BAND.slice(0, 4).map((c, i) => `<span><i style="background:${c}"></i>${esc(L(BANDN[i][0], BANDN[i][1]))}</span>`).join('') +
+    `<span><i style="background:transparent;border:2px solid var(--red)"></i>${L('Elevada ahora', 'Elevated now')}</span><span>■ ${L('Instalación industrial', 'Industrial site')}</span>`;
+}
+
+// ---- 48h chart
+const chart = document.getElementById('chart');
+const SER = [['lauredal','PM10','var(--red)'],['argentina','PM10','var(--sea)'],['santabarbara','PM10','var(--smoke)'],['lauredal','BEN','#e08a00']];
+function drawChart() {
+  const W = chart.clientWidth, H = chart.clientHeight; if (!W) return;
+  const S = D.series, n = S.t.length, m = {l:40, r:12, t:12, b:28};
+  const pm = SER.slice(0, 3).flatMap(([k, p]) => S[k][p]).filter(v => v != null);
+  const ymax = Math.max(60, Math.ceil(Math.max(...pm) / 20) * 20);
+  const ben = S.lauredal.BEN.filter(v => v != null), bmax = Math.max(5, Math.ceil(Math.max(...ben)));
+  const X = i => m.l + (W - m.l - m.r) * i / (n - 1), Y = v => H - m.b - (H - m.t - m.b) * v / ymax;
+  let o = '';
+  for (let v = 0; v <= ymax; v += ymax > 100 ? 40 : 20) o += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  o += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(50)}" y2="${Y(50)}" stroke="var(--ink)" stroke-dasharray="3 4"/><text x="${W - m.r}" y="${Y(50) - 6}" text-anchor="end">${L('PM10 50 µg/m³', 'PM10 50 µg/m³')}</text>`;
+  const step = W < 520 ? 12 : 6;
+  S.t.forEach((t, i) => { if (i % step === 0) o += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(t.slice(11, 13))}h</text>`; });
+  SER.forEach(([k, p, c]) => {
+    const vals = S[k][p], sc = p === 'BEN' ? ymax / bmax : 1;
+    let d = '', pen = false;
+    vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(v * sc).toFixed(1); pen = true; });
+    o += `<path d="${d}" fill="none" stroke="${c}" stroke-width="${k === 'lauredal' && p === 'PM10' ? 2.5 : 1.6}" ${p === 'BEN' ? 'stroke-dasharray="5 3"' : ''}/>`;
+  });
+  chart.innerHTML = o;
+  document.getElementById('chartkey').innerHTML = SER.map(([k, p, c]) => `<span><i style="background:${c}"></i>${esc(stName(k))} · ${esc(pl(p))}${p === 'BEN' ? L(' (escala ×' + (ymax / bmax).toFixed(0) + ')', ' (scaled ×' + (ymax / bmax).toFixed(0) + ')') : ''}</span>`).join('');
+}
+
+// ---- episodes
+function peakTxt(e) { const ks = Object.keys(e.peaks); if (!ks.length) return '—'; const k = ks.includes('BEN') ? 'BEN' : ks.includes('SO2') ? 'SO2' : 'PM10'; const p = e.peaks[k]; return `${pl(k)} ${p.value} (${stName(p.station)})`; }
+function windTxt(e) { return e.calm_share > 0.5 ? L('calma', 'calm') : `${L(e.compass_es, e.compass_en)} ${e.ws ?? '—'} m/s`; }
+function renderRecent() {
+  document.getElementById('recent').innerHTML = D.episodes.slice(0, 5).map(e => `<li><div class="t">${esc(fmtT(e.start))} · ${e.hours} h · ${esc(lab(e.likely))}${e.hint ? L(' · mezcla: ', ' · mix: ') + esc(SHORT[e.hint] ? SHORT[e.hint][lang] : lab(e.hint)) : ''}</div><div class="s">${esc(peakTxt(e))} · ${esc(windTxt(e))} · ${L('confianza', 'confidence')} ${esc(conf(e.confidence))}</div></li>`).join('') || `<li class="mute">${L('Ninguno en 90 días.', 'None in 90 days.')}</li>`;
+}
+function renderEpisodes() {
+  document.getElementById('ep-title').textContent = L(`${D.episodes_year} episodios de contaminación en el oeste en el último año`, `${D.episodes_year} pollution episodes in the west in the last year`);
+  const tot = D.episode_counts.reduce((a, c) => a + c.hours, 0) || 1, topInd = D.episode_counts.find(c => ['siderurgia','musel','abono'].includes(c.likely));
+  const ind = D.episode_counts.filter(c => ['siderurgia','musel','abono','oeste'].includes(c.likely)).reduce((a, c) => a + c.hours, 0);
+  document.getElementById('kpis').innerHTML = [
+    [D.episodes_year, L('episodios en 12 meses', 'episodes in 12 months')],
+    [tot, L('horas de episodio', 'episode hours')],
+    [Math.round(100 * ind / tot) + '%', L('de esas horas con origen industrial probable', 'of those hours with a likely industrial source')],
+    [topInd ? SHORT[topInd.likely] ? SHORT[topInd.likely][lang] : lab(topInd.likely) : '—', L('fuente industrial probable más frecuente', 'most frequent likely industrial source')]
+  ].map(([b, t]) => `<div class="kpi"><b>${esc(b)}</b>${esc(t)}</div>`).join('');
+  const mx = Math.max(...D.episode_counts.map(c => c.hours), 1);
+  document.getElementById('bars').innerHTML = D.episode_counts.map(c => `<div class="brow"><span>${esc(lab(c.likely))}</span><div class="btrack"><i style="width:${100 * c.hours / mx}%"></i></div><span>${c.hours} h</span></div>`).join('');
+  const sel = document.getElementById('ep-filter'), cur = sel.value || 'all';
+  const keys = [...new Set(D.episodes.map(e => e.likely))];
+  sel.innerHTML = `<option value="all">${L('Todos', 'All')}</option>` + keys.map(k => `<option value="${esc(k)}">${esc(lab(k))}</option>`).join('');
+  sel.value = keys.includes(cur) ? cur : 'all';
+  const rows = D.episodes.filter(e => sel.value === 'all' || e.likely === sel.value);
+  document.getElementById('epbody').innerHTML = rows.map(e => `<tr><td class="n">${esc(fmtT(e.start))}</td><td class="n">${e.hours}</td><td>${esc(e.stations.map(stName).join(', '))}</td><td>${esc(peakTxt(e))}</td><td class="n">${esc(windTxt(e))}</td><td><b>${esc(lab(e.likely))}</b> ${Math.round(e.p * 100)}%${e.hint ? `<br><span class="small mute">${L('la mezcla apunta a ', 'the mix points to ')}${esc(lab(e.hint))}</span>` : ''}</td><td>${esc(conf(e.confidence))}</td></tr>`).join('');
+}
+document.getElementById('ep-filter').addEventListener('change', renderEpisodes);
+document.getElementById('copycsv').addEventListener('click', async () => {
+  const head = 'inicio,fin,horas,estaciones,contaminantes,origen_probable,probabilidad,confianza,viento_dir,viento_ms\n';
+  const csv = head + D.episodes.map(e => [e.start, e.end, e.hours, e.stations.join(';'), e.pollutants.join(';'), e.likely, e.p, e.confidence, e.wd, e.ws].join(',')).join('\n');
+  try { await navigator.clipboard.writeText(csv); document.getElementById('copied').textContent = L('Copiado', 'Copied'); }
+  catch (err) { document.getElementById('copied').textContent = L('No se pudo copiar', 'Could not copy'); }
+});
+
+// ---- roses
+const ROSE_ST = ['lauredal','argentina','santabarbara','constitucion','montevil','castilla'].filter(k => D.roses[k]);
+function renderRoses() {
+  const box = document.getElementById('roses'); let h = '';
+  for (const k of ROSE_ST) for (const p of ['PM10','BEN','SO2']) {
+    if (!D.roses[k] || !D.roses[k][p]) continue;
+    h += `<div class="rose"><h3>${esc(stName(k))} · ${esc(pl(p))}</h3><div class="fig"><svg data-k="${k}" data-p="${p}" role="img" aria-label="${esc(stName(k))} ${esc(pl(p))}"></svg></div><p>${L('Umbral 10 % más alto', 'Top-10% threshold')}: ${D.roses[k][p].thr} µg/m³</p></div>`;
+  }
+  box.innerHTML = h; box.querySelectorAll('svg').forEach(s => { drawRose(s); roseObs.observe(s); });
+}
+function drawRose(s) {
+  const W = s.clientWidth, H = s.clientHeight; if (!W) return;
+  const k = s.dataset.k, p = s.dataset.p, c = D.roses[k][p].cpf, st = D.stations.find(x => x.key === k);
+  const R = Math.min(W, H) / 2 - 22, cx = W / 2, cy = H / 2, mx = Math.max(0.3, ...c.filter(v => v != null));
+  const pt = (a, r) => [cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180)];
+  let o = '';
+  [0.33, 0.66, 1].forEach(f => o += `<circle cx="${cx}" cy="${cy}" r="${R * f}" fill="none" stroke="var(--line)"/>`);
+  o += `<text x="${cx}" y="${cy - R - 6}" text-anchor="middle">N</text>`;
+  let d = '';
+  c.forEach((v, i) => { const a1 = i * 10 - 5, a2 = i * 10 + 5, r = (v ?? 0) / mx * R; const [x1, y1] = pt(a1, r), [x2, y2] = pt(a2, r); d += `M${cx},${cy} L${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2} Z `; });
+  o += `<path d="${d}" fill="var(--sea)" fill-opacity=".75"/>`;
+  for (const so of D.sources) { const b = st.bearings[so.key]; const [x1, y1] = pt(b, R * 0.92), [x2, y2] = pt(b, R + 8); o += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${SRC_COL[so.key]}" stroke-width="4" stroke-linecap="round"/>`; }
+  o += `<text x="${cx}" y="${H - 4}" text-anchor="middle" class="small">${L('máx', 'max')} ${Math.round(mx * 100)}%</text>`;
+  s.innerHTML = o;
+}
+const roseObs = new ResizeObserver(es => es.forEach(e => drawRose(e.target)));
+
+function renderValid() {
+  const v = D.validation || {}, c = v.clustering || [], cov = D.coverage || {};
+  const hits = c.filter(r => r.points_at_source).length;
+  let h = `<p>${L(`Datos usados: ${(cov.hours||0).toLocaleString('es-ES')} horas-estación de ${cov.stations ? cov.stations.length : 0} estaciones, desde el ${cov.from ? fmtT(cov.from) : '—'}.`, `Data used: ${(cov.hours||0).toLocaleString('en-GB')} station-hours from ${cov.stations ? cov.stations.length : 0} stations, since ${cov.from ? fmtT(cov.from) : '—'}.`)}</p>`;
+  h += `<p>${L('Prueba de agrupamiento por viento: ¿las horas más altas llegan desde la dirección de una instalación? ', 'Wind-clustering test: do the highest hours come from the direction of a site? ')}<b>${hits}/${c.length}</b> ${L('combinaciones estación-contaminante apuntan a una fuente.', 'station-pollutant pairs point at a source.')}</p>`;
+  h += `<div class="scroll"><table class="vt"><thead><tr><th>${L('Estación', 'Station')}</th><th>${L('Contaminante', 'Pollutant')}</th><th>${L('Pico', 'Peak')}</th><th>${L('Fuente más cercana', 'Nearest source')}</th><th>${L('Apunta', 'Points at it')}</th></tr></thead><tbody>` +
+    c.map(r => `<tr><td>${esc(stName(r.station))}</td><td>${esc(pl(r.pollutant))}</td><td class="n">${r.peak_dir}° ×${r.peak_ratio}</td><td>${esc(lab(r.nearest_source))} (${r.source_bearing}°)</td><td>${r.points_at_source ? L('sí', 'yes') : L('no', 'no')}</td></tr>`).join('') + '</tbody></table></div>';
+  h += `<p class="small mute">${L('«×2» significa que, con viento desde esa dirección, las horas altas son el doble de frecuentes que de media.', '"×2" means that with wind from that direction, high hours are twice as frequent as on average.')}</p>`;
+  document.getElementById('valid').innerHTML = h;
+}
+
+function renderOutlook() {
+  const o = D.outlook, box = document.getElementById('ol'), sum = document.getElementById('ol-sum');
+  if (!o || !o.hours.length) { document.getElementById('v-ahora3').style.display = 'none'; return; }
+  box.innerHTML = o.hours.map(h => `<div class="${h.level}" title="${esc(h.time.slice(11,16))} · ${Math.round(h.p*100)}%"><b>${esc(h.time.slice(11,13))}</b><svg width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true">${h.calm ? '<circle r="3" fill="#111"/>' : `<g transform="rotate(${h.wd + 180})"><path d="M0,-8 L4,4 L0,1 L-4,4 Z" fill="#111"/></g>`}</svg>${h.calm ? L('calma','calm') : h.ws}</div>`).join('');
+  const hi = o.hours.filter(h => h.level !== 'baja');
+  const up = {}; o.hours.forEach(h => { if (h.upwind) up[h.upwind] = (up[h.upwind] || 0) + 1; });
+  const topUp = Object.entries(up).sort((a, b) => b[1] - a[1])[0];
+  let t = hi.length ? L(`${hi.length} de las próximas ${o.hours.length} horas con riesgo medio o alto`, `${hi.length} of the next ${o.hours.length} hours at medium or high risk`) + ` (${L('primera a las','first at')} ${hi[0].time.slice(11,16)}).` : L('Riesgo bajo durante las próximas 24 horas.', 'Low risk for the next 24 hours.');
+  if (topUp) t += ' ' + L(`El viento previsto pondría a Jove a sotavento de «${lab(topUp[0])}» durante ${topUp[1]} h.`, `The forecast wind would put Jove downwind of “${lab(topUp[0])}” for ${topUp[1]} h.`);
+  sum.textContent = t;
+}
+// ---- views & language
+const VIEWS = {ahora:['v-ahora','v-ahora3','v-ahora2'], episodios:['v-episodios'], estaciones:['v-estaciones'], metodo:['v-metodo']};
+function show() {
+  const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'ahora';
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', VIEWS[v].includes(e.id)));
+  document.querySelectorAll('nav a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  requestAnimationFrame(() => { drawMap(); drawChart(); document.querySelectorAll('.rose svg').forEach(drawRose); });
+}
+function setLang(l) {
+  lang = l; document.documentElement.dataset.lang = l; document.documentElement.lang = l;
+  document.getElementById('l-es').setAttribute('aria-pressed', l === 'es'); document.getElementById('l-en').setAttribute('aria-pressed', l === 'en');
+  try { localStorage.setItem('aire-lang', l); } catch(e) {}
+  renderNow(); renderOutlook(); renderRecent(); renderEpisodes(); renderRoses(); renderValid(); drawMap(); drawChart();
+}
+document.getElementById('l-es').addEventListener('click', () => setLang('es'));
+document.getElementById('l-en').addEventListener('click', () => setLang('en'));
+window.addEventListener('hashchange', () => { show(); window.scrollTo(0, 0); });
+const mapObs = new ResizeObserver(drawMap); mapObs.observe(map);
+const chartObs = new ResizeObserver(drawChart); chartObs.observe(chart);
+setLang(lang); show();
+}
+</script>
+</body>
+</html>

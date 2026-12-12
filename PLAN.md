@@ -1,0 +1,182 @@
+# Aire Gijón Oeste — "¿De dónde viene?" — Build plan
+
+Working name: **Aire Oeste** (aireoeste.es / a subdomain of gijonplanes.es). One-line pitch:
+*Air-quality sites tell you how bad the air is. This one tells you where it is probably coming from.*
+
+## 1. Goals
+
+| # | Goal | How we'll know |
+|---|------|----------------|
+| G1 | Answer "is today a good day for the park in La Calzada / Jove / Natahoyo?" in one glance | Verdict card per barrio, updated hourly |
+| G2 | For every pollution spike, name the **likely** source with a stated confidence | "Ahora" banner + hourly attribution |
+| G3 | Keep a public, downloadable **log of episodes** | Episode table + CSV/JSON export |
+| G4 | Show the long-term evidence per station (which wind directions bring the dirt) | Pollution roses with source bearings overlaid |
+| G5 | Open, plain-language methodology so nobody can call it a smear | Method page + open code + confidence levels |
+
+Non-goals for v1: forecasts, push alerts, user accounts, a backend server, mobile app, other cities.
+
+## 2. Users
+1. West-side residents (Jove, La Calzada, El Natahoyo, Rubín, Tremañes, Veriña) — parents deciding on the park.
+2. The citizens' anti-pollution platform / neighbourhood federation — want episode evidence they can cite.
+3. Dan (personal utility: the candidate plot is on the west side).
+4. Journalists (local press already covers benzene and PM10 peaks).
+
+## 3. Data
+
+### 3.1 Air quality — Ayuntamiento de Gijón open data
+- Hourly CSVs, one per year since 2000, plus a "last week, current year (provisional)" feed.
+- Columns (verified from a published analysis of the files): `Estación, Título, latitud, longitud, Fecha Solar (UTC), SO2, NO, NO2, CO, PM10, O3, BEN, TOL, MXIL, PM25, dd, vv, TMP, HR, PRB, RS, LL`.
+- Units µg/m³ except CO (mg/m³). Missing = `NA` or `-9999`; some negatives → treat as missing. Encoding ISO-8859-1.
+- Wind (`dd` degrees, `vv` m/s) is measured at the stations flagged "M": Constitución, Montevil, El Lauredal.
+- Provisional data can change after validation; PM10 is uncorrected. Must be said on the site.
+
+### 3.2 Stations (ETRS89 coordinates from the Principado's network resolution)
+| Station | Type | Lat, Lon | Wind? | Barrio it represents |
+|---|---|---|---|---|
+| El Lauredal | Industrial | 43.54267, -5.70925 | yes | Jove, Tremañes |
+| Argentina | Traffic | 43.53886, -5.69892 | no → use El Lauredal | La Calzada, El Natahoyo |
+| Santa Bárbara | Background | 43.5229, -5.68945 | no → El Lauredal | Rubín area / Pumarín |
+| Constitución | Traffic | 43.52986, -5.67350 | yes | Centro-sur |
+| Montevil | Background | 43.51659, -5.67065 | yes | Montevil, Nuevo Gijón |
+| Hnos. Felgueroso | Traffic | ≈43.533, -5.657 (**verify**) | no → Constitución | El Llano |
+| Avda. Castilla | Traffic | 43.53777, -5.64631 | no → Constitución | La Arena, El Coto |
+
+### 3.3 Candidate sources (coordinates approximate — **verify on a map before publishing**)
+| Source | Approx. location | Fingerprint |
+|---|---|---|
+| Steelworks, Veriña (coke ovens, blast furnaces) | 43.537, -5.742 | PM10 + **benzene** + some SO2 |
+| El Musel bulk terminal (coal & ore piles) | 43.558, -5.708 | PM10 that **rises with wind speed** (wind erosion), little gas |
+| Aboño zone (power station + cement) | 43.554, -5.732 | **SO2** + NO2, PM10 moderate; tall stacks |
+| Traffic / local | everywhere | NO2 + CO at rush hours |
+
+### 3.4 Later: wind forecast (Open-Meteo) for "will Jove be downwind this afternoon?" — v2.
+
+## 4. Method
+
+1. **Clean**: parse, drop sentinels/negatives, UTC → Europe/Madrid for display.
+2. **Baseline** per station × pollutant × hour-of-day: rolling 30-day median. An hour is *elevated* when it exceeds both 1.6× baseline and an absolute floor (PM10 ≥ 35, SO2 ≥ 20, BEN ≥ 3, NO2 ≥ 60).
+3. **Pollution roses (CPF)** — Conditional Probability Function, the standard source-direction method (openair / EPA): for each 10° wind sector, the share of hours from that sector where the pollutant is in the station's top 10%. Calm hours (< 1 m/s) excluded. Peaks that line up with a source bearing are the long-term evidence.
+4. **Hourly attribution** for each elevated station:
+   - Wind = vector mean of the last 2 h at the assigned met station.
+   - Calm (< 1 m/s): label "stagnant air — local build-up", no direction claim.
+   - Otherwise for each source: angular match `exp(-½(Δθ/σ)²)` where σ = 18° + 25°/speed (wider when wind is weak) + source size.
+   - × fingerprint weight (how typical this pollutant is of that source; musel PM10 weight grows with wind speed).
+   - × historical support (CPF at that bearing for that station).
+   - **Cross-station check**: sources upwind of *another* station that is *not* elevated are penalised (triangulation).
+   - Normalise into probabilities incl. "traffic/local" and "unclear".
+   - Confidence: high (top ≥ 0.6 and ≥ 2 stations agree), medium (≥ 0.45), low otherwise.
+5. **Episodes**: runs of elevated hours (gaps ≤ 1 h) across the west stations; record start/end, peak, pollutants, stations, dominant likely source, confidence.
+6. **Park verdict** (European Air Quality Index bands): PM2.5/PM10 24-h running mean, NO2/O3/SO2 hourly; the worst pollutant sets the band. Good/Fair → "yes"; Moderate → "OK, sensitive people take care"; Poor or worse → "better another time/place". Benzene shown separately (not in EAQI).
+
+## 5. Architecture
+
+```
+gijon-aire/
+  aire/
+    config.py       stations, sources, thresholds, EAQI bands, barrios
+    geo.py          bearing, distance, angle difference
+    ingest.py       real Gijón CSV loader (+ fetcher for live use)
+    synth.py        simulated 2-year dataset with known truth (sandbox only)
+    analysis.py     baselines, elevated flags, CPF roses
+    attribution.py  hourly source attribution + confidence
+    episodes.py     episode detection
+    aqi.py          EAQI + park verdicts
+    site.py         builds the static site (Jinja → one HTML + JSON/CSV exports)
+    validate.py     "one-evening test": do spikes cluster by wind direction?
+    cli.py          python -m aire build | validate | synth
+  templates/index.html.j2
+  tests/
+  .github/workflows/update.yml   hourly rebuild → GitHub Pages (free hosting)
+```
+- No server: Python runs hourly in GitHub Actions, writes `dist/`, Pages serves it. Zero cost.
+- One HTML page with tabs (Ahora · Episodios · Estaciones · Método), ES default with EN toggle, charts pre-rendered as inline SVG (fast on phones, no chart library).
+
+## 6. Pages
+- **Ahora**: headline sentence ("PM10 elevated at El Lauredal and Argentina. Wind from WSW 4 m/s. Most likely: steelworks, Veriña — medium confidence"), barrio verdict cards, map (SVG: stations, sources, wind arrow, upwind cones), last-48-h sparkline for west stations.
+- **Episodios**: last 90 days table, counts by likely source, CSV/JSON download.
+- **Estaciones**: CPF rose per station for PM10 / SO2 / benzene with source bearings marked.
+- **Método**: plain language, limits, wording policy ("likely source", never "culprit"), data licence & links.
+
+## 7. Milestones
+| M | What | Where |
+|---|---|---|
+| M1 | Data layer + simulated data in the real CSV format | sandbox (today) |
+| M2 | Analysis + attribution + episodes, unit-tested; accuracy measured on simulated truth | sandbox (today) |
+| M3 | Static site, previewable | sandbox (today) |
+| M4 | **Real-data validation**: run `python -m aire validate` on 2 years of real data | Dan's machine, or allow datos.gijon.es in Claude settings |
+| M5 | Verify coordinates, tune thresholds, deploy to GitHub Pages with hourly Action | Dan |
+| M6 | Show it to the citizens' platform; collect feedback | Dan |
+
+---
+
+## 8. Plan review (critique → changes)
+
+**R1. The core hypothesis is untested, and the sandbox can't test it.** datos.gijon.es is blocked from this
+workspace. Everything built here runs on *simulated* data shaped exactly like the real CSVs. A method that
+recovers a source I planted proves the code works, not that Gijón's real spikes cluster by wind.
+→ Change: build `python -m aire validate` as a first-class command that runs the "one-evening test" on real
+files and prints a yes/no with evidence. M4 is the go/no-go gate before any public launch.
+
+**R2. From the city-centre stations the sources are nearly in a line.** Bearings computed from the coordinates:
+
+| From | Steelworks | Aboño | Musel bulk |
+|---|---|---|---|
+| El Lauredal | 257° | 303° | 3° |
+| Argentina | 267° | 302° | 341° |
+| Constitución | 278° | 299° | 318° |
+| Castilla | 269° | 285° | 294° |
+
+El Lauredal sees the three sources ~50° apart — it is the key station. From Constitución or Castilla they sit
+inside a 40° wedge, well within the error of hourly wind data. Power station and cement plant are on the
+same bearing from *every* station.
+→ Changes: (a) merge power station + cement into one "Aboño zone"; (b) attribution leans on El Lauredal and
+Argentina, centre stations only add support; (c) when sources can't be separated, say
+"zona industrial oeste" rather than forcing a name; (d) fingerprints (benzene, SO2, PM-rises-with-wind) do
+the separating where bearings can't.
+
+**R3. Wind at one mast ≠ wind at the plume.** Sea breeze, valley flow, tall stacks lofting above the mast.
+→ σ widens at low speed; calm hours make no direction claim; tall-stack source (Aboño) gets low weight at
+low wind speeds at nearby stations.
+
+**R4. Political exposure.** Pointing at the city's largest employer invites pushback.
+→ Neutral facility-zone labels ("Siderurgia (Veriña)", "Terminal de graneles (El Musel)"), always "probable",
+always a confidence level, open code, a method page, and a "not an official measurement" note.
+
+**R5. Scope creep risk (Dan has 10–15 h/week).** → v1 is a static site, no server, no accounts,
+no alerts. Forecast-based "will Jove be downwind this afternoon?" is the best v2 feature; park it.
+
+**R6. Language.** Audience is Spanish-speaking, Dan's constraint is doing *business* in Spanish, not
+publishing. → Spanish-first UI generated from templates, English toggle; community outreach is the part
+that will need care (written, async).
+
+**R7. Coordinates I supplied for sources and Felgueroso are approximate.** → Flagged in config with
+`verify=True`; the site shows a banner in dev builds until they're confirmed.
+
+**R8. Data quality.** Provisional data, uncorrected PM10, gaps. → Show data timestamp and a "provisional"
+tag; skip hours with missing wind rather than guessing.
+
+**Verdict:** plan holds, with R1 and R2 as the two changes that matter most. Proceed to build M1–M3.
+
+---
+
+## 9. Real-data findings (12 Dec 2026, 2026 data, 6 active stations)
+
+- **GO.** High-pollution hours cluster by wind direction. SO2 at Avda. Argentina is 3.5× more likely to be
+  in its top 10% when the wind blows from ~220°; El Lauredal SO2 peaks at ~210°.
+- **The signal points SW, into the Veriña valley (steelworks), not N/NW (El Musel, Aboño).** A grid search
+  over all stations puts the main SO2/PM10 source on the eastern side of the steelworks site
+  (~43.524, -5.715 to -5.720). Sinter (SO2) and coke ovens (benzene) are the plausible emitters; Aboño unit 2
+  runs on gas since July 2025 and Sinter B stopped on 31 Dec 2025, so the 2026 picture differs from older studies.
+- **Most benzene and many PM10 episodes are night-time, near-calm (≤1.5 m/s) southerly flows** — air draining
+  from the valley towards the coast. In those hours no direction is claimed; the source name comes from the
+  pollutant mix and proximity, at low confidence.
+- El Lauredal's mast almost never records easterly wind (sheltering?). Hermanos Felgueroso has been offline
+  since 2021; Montevil PM10 barely reports in 2026. Yearly files for 2024 and 2025 were not found on the portal.
+- El Musel and Aboño are rarely the best explanation in 2026 data. The bulk-terminal and Aboño coordinates
+  are still approximate.
+
+## 10. Next
+1. Find the 2024–2025 yearly files (or ask the Ayuntamiento) to test the plant changes before/after.
+2. Pollutant-ratio roses (SO2/PM10, BEN/PM10) and a factor split (NMF) to separate sinter from coke ovens.
+3. Add AEMET's port wind to test the El Musel direction with a mast that actually sees it.
+4. Ask the Principado / ArcelorMittal for their industrial-network data.
