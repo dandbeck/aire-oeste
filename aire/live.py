@@ -128,8 +128,18 @@ def update_aemet(store: Path, station="1208H"):
     meta = _get(f"https://opendata.aemet.es/opendata/api/observacion/convencional/datos/estacion/{station}",
                 params={"api_key": key}).json()
     data = _get(meta["datos"]).json()
-    keep = [{"time": d.get("fint"), "dd": d.get("dv"), "vv": d.get("vv")} for d in data]
+    keep = [{"time": d.get("fint"), "dd": d.get("dv"), "vv": d.get("vv"), "ta": d.get("ta"), "hr": d.get("hr")}
+            for d in data]
     (store / "aemet.json").write_text(json.dumps(keep))
+    # accumulate: AEMET only serves the last 24 h of hourly observations, so we build our own history
+    path = store / "aemet_1208H.csv.gz"
+    new = pd.DataFrame(keep)
+    new["time"] = pd.to_datetime(new["time"], utc=True)
+    if path.exists():
+        old = pd.read_csv(path)
+        old["time"] = pd.to_datetime(old["time"], utc=True)
+        new = pd.concat([old, new])
+    new.drop_duplicates("time", keep="last").sort_values("time").to_csv(path, index=False, compression="gzip")
     return keep
 
 

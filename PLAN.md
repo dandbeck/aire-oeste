@@ -196,5 +196,6 @@ tag; skip hours with missing wind rather than guessing.
 ## 10. Next
 1. Find the 2024–2025 yearly files (or ask the Ayuntamiento) to test the plant changes before/after.
 2. Pollutant-ratio roses (SO2/PM10, BEN/PM10) and a factor split (NMF) to separate sinter from coke ovens.
-3. Add AEMET's port wind to test the El Musel direction with a mast that actually sees it.
+3. AEMET's port station (1208H) only serves 24 h of hourly data, so the hourly job now accumulates it in
+   `data/store/aemet_1208H.csv.gz`. After a few months, use it to test the El Musel direction with a mast that sees it.
 4. Ask the Principado / ArcelorMittal for their industrial-network data.
