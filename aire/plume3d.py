@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import plume
+from . import plume, puff
 from .config import CALM_MS, STATIONS, TZ
 
 LAT0, LON0 = 43.535, -5.70
@@ -103,6 +103,59 @@ def _plume_line(e: plume.Emitter, h):
             "ground": np.round(gc, 4).tolist(), "trapped": trapped, "cls": str(cls[0])}
 
 
+def _wind(hours, at):
+    return puff.Wind([(h["t"] - at).total_seconds() for h in hours], [h["wd10"] for h in hours],
+                     [h["ws10"] for h in hours], [h["wd100"] for h in hours], [h["ws100"] for h in hours],
+                     [h["blh"] for h in hours])
+
+
+def _cls(h):
+    loc = h["t"].tz_convert(TZ)
+    return str(plume.stability(np.array([h["ws10"]]), np.array([loc.hour]), np.array([loc.month]))[0])
+
+
+def _sig_theta(h):
+    """Wind-direction wobble within the hour (rad), larger in light wind; same rule as the hourly model."""
+    return float(np.clip(0.6 / max(h["ws10"], 0.5), 0.12, 0.9))
+
+
+def _puff_plumes(h, W, T):
+    """For each emitter at the frame time: the plume at one moment (puff streakline, no within-hour wobble) and
+    its hourly-average envelope (same streakline, widened by the within-hour wobble)."""
+    out = {}
+    cls = _cls(h)
+    for e in plume.EMITTERS:
+        x0, y0 = xy(e.lat, e.lon)
+        now = puff.streak(e, W, T, cls, x0, y0)
+        avg = puff.streak(e, W, T, cls, x0, y0, meander=_sig_theta(h))
+        out[e.key] = {"pts": np.round(puff.resample(now), 1).tolist(), "env": np.round(puff.resample(avg), 1).tolist(),
+                      "trapped": now["trapped"], "cls": cls}
+    return out
+
+
+def _puff_footprint(h, W, T, grid, weights):
+    """Ground footprint for the hour: puff streaks at four moments (T-45, -30, -15, 0 min), averaged."""
+    xs, ys, e = grid
+    X, Y = np.meshgrid(xs, ys)
+    tot = np.zeros_like(X)
+    cls, mea = _cls(h), _sig_theta(h)
+    for em in plume.EMITTERS:
+        wgt = weights.get(em.key, 0)
+        if wgt <= 0:
+            continue
+        x0, y0 = xy(em.lat, em.lon)
+        acc = np.zeros_like(X)
+        for back in (2700, 1800, 900, 0):
+            st = puff.streak(em, W, T - back, cls, x0, y0, meander=mea)
+            acc += puff.ground(st, X, Y, e)
+        acc /= 4
+        if em.wind_erosion:
+            acc *= (h["ws10"] / 5.0) ** 2
+        tot += wgt * acc
+    tot[e <= 0.5] *= 0.6
+    return tot
+
+
 def _footprint(h, grid, weights):
     xs, ys, e = grid
     X, Y = np.meshgrid(xs, ys)
@@ -152,10 +205,12 @@ def build(panel, store: Path, at: pd.Timestamp, dem_path: Path, fits: dict | Non
             tot = sum(q.values()) or 1
             for k, v in q.items():
                 weights[k] += v / tot
-    hours = _hours(panel, store, at)
+    allh = _hours(panel, store, at, past=9)
+    hours = [h for h in allh if h["k"] >= -6]
     if not hours:
         return None
-    fps = [_footprint(h, grid, weights) for h in hours]
+    W = _wind(allh, at)
+    fps = [_puff_footprint(h, W, (h["t"] - at).total_seconds(), grid, weights) for h in hours]
     vmax = np.percentile(np.concatenate([f.ravel() for f in fps]), 99.7) or 1
     frames = []
     for h, f in zip(hours, fps):
@@ -164,7 +219,7 @@ def build(panel, store: Path, at: pd.Timestamp, dem_path: Path, fits: dict | Non
                        "wd10": round(h["wd10"]), "ws10": round(h["ws10"], 1), "wd100": round(h["wd100"]),
                        "ws100": round(h["ws100"], 1), "blh": None if h["blh"] is None else round(h["blh"]),
                        "calm": h["ws10"] < CALM_MS,
-                       "plumes": {e.key: _plume_line(e, h) for e in plume.EMITTERS},
+                       "plumes": _puff_plumes(h, W, (h["t"] - at).total_seconds()),
                        "foot": _b64(q8)})
     em = [{"key": e.key, "source": e.source, "name": e.name, "x": xy(e.lat, e.lon)[0], "y": xy(e.lat, e.lon)[1],
            "h": e.h, "known": e.known_height, "ground": e.h < 30, "w": round(weights[e.key], 3)} for e in plume.EMITTERS]

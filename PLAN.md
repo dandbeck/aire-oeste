@@ -274,3 +274,30 @@ Refit with these positions (test months, within-station R²): SO2 Argentina 0.09
 zero to Aboño, the 130 m stacks and EBHISA. EBHISA's signal shows in the wind roses (PM10 at Castilla and
 Constitución from ~330°) but not in the hourly plume fit, which suggests its dust is episodic (wind-driven,
 ship unloading) rather than a steady emission the fit can pick up.
+
+## 15. Puff model: curved plumes (13 Dec 2026)
+
+`aire/puff.py`: each emitter releases a puff every 30 s; each puff is advected with the wind interpolated in
+time (hourly values) and height (log blend of the 10 m mast and 100 m model wind), rises by Briggs, spreads by the
+Briggs curves for its travel distance (and, for hourly averages, by the within-hour direction wobble σθ the
+hourly data can't resolve), stops under the mixing-layer top and flattens into a slab once it fills the layer.
+Puff centres at one moment form the curved plume. The 3D view draws that moment as the solid shape, the
+σθ-widened version as a dashed hourly outline, and animates particles with a travelling wave whose size depends
+on stability (looping by day, coning in neutral air, fanning at night). The ground footprint averages four
+snapshots over the hour.
+
+Test against stations, steelworks ground-level source only, whole of 2026, Pearson r with measured excess
+(1 h | 6 h). No strengths fitted, so no train/test split; the only choice was the wobble factor (1.0 vs 0.5).
+
+| Station, pollutant | straight hourly | puffs, frozen wind | puffs, changing wind |
+|---|---|---|---|
+| El Lauredal benzene | 0.29 / 0.38 | 0.31 / 0.44 | 0.32 / 0.43 |
+| El Lauredal PM10 | 0.27 / 0.33 | 0.34 / 0.43 | 0.33 / 0.42 |
+| Argentina SO2 | 0.28 / 0.36 | 0.29 / 0.38 | 0.33 / 0.41 |
+| Argentina PM10 | 0.16 / 0.19 | 0.20 / 0.26 | 0.21 / 0.27 |
+| Santa Bárbara PM10 | 0.08 / 0.09 | 0.14 / 0.21 | 0.15 / 0.20 |
+| Constitución PM10 | 0.04 / 0.05 | 0.10 / 0.15 | 0.11 / 0.15 |
+
+Most of the gain comes from the puff treatment itself (calm air: puffs pile up near the source instead of the
+hourly model's 1 m/s floor). The wind's history (curvature) adds most at Argentina SO2 (0.29 → 0.33) and little
+at El Lauredal. Next: use puff unit concentrations in the NNLS fit (≈ 5 min per rebuild; cache by month).

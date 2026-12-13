@@ -210,7 +210,7 @@ select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius
  <div class="wrap">
   <div class="p3head">
    <h2><span class="es">El penacho, ahora y en las próximas 24 horas</span><span class="en">The plume, now and over the next 24 hours</span></h2>
-   <p class="small mute" style="max-width:52ch;margin:0"><span class="es">Calculado con el modelo de penachos: viento medido en El Lauredal (pasado) o previsto (futuro), estabilidad y techo de la capa de mezcla. Arrastra para girar; relieve ×1,5.</span><span class="en">Computed with the plume model: wind measured at El Lauredal (past) or forecast (future), stability and mixing-layer top. Drag to rotate; relief ×1.5.</span></p>
+   <p class="small mute" style="max-width:52ch;margin:0"><span class="es">Cada foco suelta una bocanada cada 30 s; cada una viaja con el viento que hacía en ese momento y a su altura (medido en El Lauredal o previsto), así que el penacho se curva cuando el viento cambia. Arrastra para girar; relieve ×1,5.</span><span class="en">Each source releases a puff every 30 s; each puff travels with the wind of its moment and height (measured at El Lauredal or forecast), so the plume bends when the wind changes. Drag to rotate; relief ×1.5.</span></p>
   </div>
   <div class="p3wrap">
    <div id="p3"></div>
@@ -227,6 +227,7 @@ select{font:16px Archivo,sans-serif;min-height:44px;padding:0 10px;border-radius
   <div class="p3key">
    <span><i style="background:#e8590c"></i><span class="es">Penacho que llega al suelo</span><span class="en">Plume reaching the ground</span></span>
    <span><i style="background:#7f93a8"></i><span class="es">Penacho por encima de la capa de mezcla (no baja)</span><span class="en">Plume above the mixing layer (stays aloft)</span></span>
+   <span><i style="background:repeating-linear-gradient(90deg,#9a3412 0 6px,transparent 6px 10px);height:2px"></i><span class="es">Contorno medio de la hora (el penacho oscila dentro)</span><span class="en">Hourly-average outline (the plume swings within it)</span></span>
    <span><i style="background:#7c4dff"></i><span class="es">Techo de la capa de mezcla</span><span class="en">Mixing-layer top</span></span>
    <span><i style="background:linear-gradient(90deg,#ffe8cc,#d9480f)"></i><span class="es">Huella a ras de suelo (relativa)</span><span class="en">Ground-level footprint (relative)</span></span>
    <span class="mute"><span class="es">Es un modelo, no una observación. Mapa y alturas de chimeneas: OpenStreetMap.</span><span class="en">This is a model, not an observation. Map and stack heights: OpenStreetMap.</span></span>
@@ -497,7 +498,7 @@ function renderValid() {
   if (pm) {
     const f = x => x == null ? '—' : x.toFixed(2);
     const emName = k => ((v.plume_emitters || []).find(e => e.key === k) || {name: k}).name;
-    h += `<h3>${L('Modelo de penachos (física)', 'Plume model (physics)')}</h3><p>${L('Un modelo gaussiano de penachos calcula, hora a hora, cuánto llegaría a cada estación desde cada foco con el viento medido, la estabilidad del aire y la altura de la capa de mezcla. Alturas y posiciones de OpenStreetMap: Aboño, 175 m y 225 m; siderurgia, dos chimeneas de 130 m. Supuestas: cementera 70 m, emisiones difusas de la siderurgia 15 m, pilas de graneles de EBHISA 5 m. La fuerza de cada foco se ajusta con los datos de enero a agosto y se prueba en septiembre–diciembre. R² = parte de la variación hora a hora (o en bloques de 6 h) que explica el modelo dentro de cada estación.', 'A Gaussian plume model computes, hour by hour, how much would reach each station from each emission point given the measured wind, air stability and mixing height. Heights and positions from OpenStreetMap: Aboño, 175 m and 225 m; steelworks, two 130 m stacks. Assumed: cement kiln 70 m, steelworks fugitive emissions 15 m, EBHISA bulk piles 5 m. Each point\'s strength is fitted on January–August data and tested on September–December. R² = share of the hour-to-hour (or 6-hour) variation the model explains within each station.')}</p>`;
+    h += `<h3>${L('Modelo de penachos (física)', 'Plume model (physics)')}</h3><p>${L('Un modelo gaussiano de penachos calcula, hora a hora, cuánto llegaría a cada estación desde cada foco con el viento medido, la estabilidad del aire y la altura de la capa de mezcla. Alturas y posiciones de OpenStreetMap: Aboño, 175 m y 225 m; siderurgia, dos chimeneas de 130 m. Supuestas: cementera 70 m, emisiones difusas de la siderurgia 15 m, pilas de graneles de EBHISA 5 m. La fuerza de cada foco se ajusta con los datos de enero a agosto y se prueba en septiembre–diciembre. R² = parte de la variación hora a hora (o en bloques de 6 h) que explica el modelo dentro de cada estación. La vista 3D usa una versión de bocanadas: cada foco suelta una cada 30 s y cada una sigue el viento de su momento y su altura, de modo que el penacho se curva cuando el viento cambia. Contra las estaciones (2026), la emisión a ras de suelo de la siderurgia calculada así se parece más a lo medido que con el penacho recto (correlación hora a hora: benceno en El Lauredal 0,29 → 0,32; SO2 en Argentina 0,28 → 0,33).', 'A Gaussian plume model computes, hour by hour, how much would reach each station from each emission point given the measured wind, air stability and mixing height. Heights and positions from OpenStreetMap: Aboño, 175 m and 225 m; steelworks, two 130 m stacks. Assumed: cement kiln 70 m, steelworks fugitive emissions 15 m, EBHISA bulk piles 5 m. Each point\'s strength is fitted on January–August data and tested on September–December. R² = share of the hour-to-hour (or 6-hour) variation the model explains within each station. The 3D view uses a puff version: each source releases a puff every 30 s and each follows the wind of its moment and height, so the plume bends when the wind changes. Against the stations (2026), the steelworks ground-level emission computed this way matches measurements better than the straight plume (hour-to-hour correlation: benzene at El Lauredal 0.29 → 0.32; SO2 at Argentina 0.28 → 0.33).')}</p>`;
     h += `<div class="scroll"><table class="vt"><thead><tr><th>${L('Contaminante','Pollutant')}</th><th>${L('Estación','Station')}</th><th>R² 1 h</th><th>R² 6 h</th><th>${L('Foco principal en el modelo','Main point in the model')}</th></tr></thead><tbody>` +
       Object.entries(pm).flatMap(([p, r]) => Object.entries(r.stations).map(([s, x]) => { const top = Object.entries(x.share).sort((a, b) => b[1] - a[1])[0]; return `<tr><td>${esc(pl(p))}</td><td>${esc(stName(s))}</td><td class="n">${f(x.r2_test)}</td><td class="n">${f(x.r2_test_6h)}</td><td>${top && top[1] > 0 ? esc(emName(top[0])) + ' ' + Math.round(top[1]*100) + '%' : '—'}</td></tr>`; })).join('') + '</tbody></table></div>';
     h += `<p>${L('Lo que dice: los penachos de las chimeneas altas de Aboño no explican el SO₂ de ninguna estación; sueltan el humo demasiado alto. Lo que mejor encaja es una emisión baja en la siderurgia. La capacidad del modelo es modesta (R² de hasta 0,15 en 6 h) porque no se conocen las emisiones hora a hora ni las alturas de las chimeneas del sínter y de las baterías.', 'What it says: the plumes from Aboño\'s tall stacks do not explain SO₂ at any station; they release too high. The best fit is a low-level emission at the steelworks. The model\'s skill is modest (R² up to 0.15 at 6 h) because hourly emissions and the sinter and coke-oven stack heights are unknown.')}</p>`;
@@ -561,7 +562,7 @@ function p3init() {
   S.add(new THREE.HemisphereLight('#ffffff', '#a8b39e', 0.62)); const sun = new THREE.DirectionalLight('#fff8ec', 0.42); sun.position.set(-4000, 6000, 3000); S.add(sun);
   const C = new THREE.PerspectiveCamera(50, 1, 5, 60000);
   const O = new THREE.OrbitControls(C, R.domElement); O.enableDamping = true; O.maxPolarAngle = Math.PI * 0.495;
-  Object.assign(P3, {Q, T, R, S, C, O, el, lod: [], tick: 0});
+  Object.assign(P3, {Q, T, R, S, C, O, el, lod: [], tick: 0, flow: []});
   const Z = b64f32(T.z), nx = T.nx, ny = T.ny; P3.Z = Z;
   P3.ground = (x, y) => { const fi = (x - T.x0) / T.dx, fj = (y - T.y0) / T.dy, i = Math.floor(fi), j = Math.floor(fj); if (i < 0 || j < 0 || i >= nx - 1 || j >= ny - 1) return 0; const a = fi - i, b = fj - j, z = (ii, jj) => Math.max(0, Z[jj * nx + ii]); return z(i, j) * (1 - a) * (1 - b) + z(i + 1, j) * a * (1 - b) + z(i, j + 1) * (1 - a) * b + z(i + 1, j + 1) * a * b; };
   // terrain: OpenStreetMap base map draped on the relief (falls back to elevation colours if the image fails)
@@ -717,9 +718,17 @@ function p3frame(i) {
     const wd = (e.h >= 100 ? f.wd100 : f.wd10), to = (wd + 180) * Math.PI / 180, px = -Math.cos(to), py = Math.sin(to);
     const base = warm ? (e.ground ? '#e8590c' : '#c2410c') : '#7f93a8';
     const fade = P3.close && e.ground ? 0.45 : 1;
-    const ring = (d, sf, seg) => { const p = C.at(d), out = []; for (let s2 = 0; s2 <= seg; s2++) { const a = s2 / seg * 2 * Math.PI, ry = Math.min(p[3], 900) * sf, rz = Math.min(p[4], 400) * sf; out.push(P(p[0] + px * Math.cos(a) * ry, p[1] + py * Math.cos(a) * ry, Math.max(1, g0 + p[2] + Math.sin(a) * rz))); } return out; };
+    const ring = (d, sf, seg) => { const p = C.at(d), [px, py] = C.n(d), out = []; for (let s2 = 0; s2 <= seg; s2++) { const a = s2 / seg * 2 * Math.PI, ry = Math.min(p[3], 900) * sf, rz = Math.min(p[4], 400) * sf; out.push(P(p[0] + px * Math.cos(a) * ry, p[1] + py * Math.cos(a) * ry, Math.max(1, g0 + p[2] + Math.sin(a) * rz))); } return out; };
     const ringsAt = (step, sf, seg) => { const pts = []; for (let d = 40; d <= C.total; d += step) { const r = ring(d, sf, seg); for (let k = 0; k < seg; k++) pts.push(r[k], r[k + 1]); } return pts; };
     const lines = (pts, color, op, add) => P3.dyn.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color, transparent: true, opacity: op * fade, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending})));
+    if (pl.env && pl.env.length > 1) {
+      // hourly-average envelope: faint dashed outline (edges at 1σ either side, plus end ring)
+      const E = p3path(pl.env), side = [[], []], gz = g0;
+      for (let d = 0; d <= E.total; d += 120) { const p = E.at(d), [nx2, ny2] = E.n(d), r = Math.min(p[3], 1400); for (const [k2, sg] of [[0, 1], [1, -1]]) side[k2].push(P(p[0] + sg * nx2 * r, p[1] + sg * ny2 * r, Math.max(2, gz + p[2]))); }
+      const em2 = E.at(E.total), [enx, eny] = E.n(E.total), er = [];
+      for (let k2 = 0; k2 <= 40; k2++) { const a = k2 / 40 * 2 * Math.PI; er.push(P(em2[0] + enx * Math.cos(a) * Math.min(em2[3], 1400), em2[1] + eny * Math.cos(a) * Math.min(em2[3], 1400), Math.max(2, gz + em2[2] + Math.sin(a) * Math.min(em2[4], 400)))); }
+      for (const ln of [side[0], side[1], er]) { const g = new THREE.BufferGeometry().setFromPoints(ln); const l = new THREE.Line(g, new THREE.LineDashedMaterial({color: warm ? '#9a3412' : '#52606d', dashSize: 90, gapSize: 70, transparent: true, opacity: 0.55 * fade})); l.computeLineDistances(); l.renderOrder = 6; P3.dyn.add(l); }
+    }
     const pm = P3.pts[ci].material, tm = P3.trl[ci].material;
     P3.pts[ci].visible = ST === 'humo' || ST === 'tubo'; P3.trl[ci].visible = ST === 'estelas';
     if (ST === 'humo') {
@@ -764,13 +773,16 @@ function p3frame(i) {
 function p3path(pts) {
   const n = pts.length, D = [0]; for (let k = 1; k < n; k++) D.push(D[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
   const total = D[n - 1] || 1;
-  return {total, at(d) { d = Math.max(0, Math.min(total, d)); let s = 1; while (s < n - 1 && D[s] < d) s++; const a = pts[s - 1], b = pts[s], fr = Math.min(1, Math.max(0, (d - D[s - 1]) / ((D[s] - D[s - 1]) || 1))); return [0, 1, 2, 3, 4].map(j => a[j] + (b[j] - a[j]) * fr); }};
+  const at = d => { d = Math.max(0, Math.min(total, d)); let s = 1; while (s < n - 1 && D[s] < d) s++; const a = pts[s - 1], b = pts[s], fr = Math.min(1, Math.max(0, (d - D[s - 1]) / ((D[s] - D[s - 1]) || 1))); return [0, 1, 2, 3, 4].map(j => a[j] + (b[j] - a[j]) * fr); };
+  // crosswind unit vector at distance d (the plume curves, so it changes along the path)
+  const nrm = d => { const a = at(d - 60), b = at(d + 60); let tx = b[0] - a[0], ty = b[1] - a[1]; const l = Math.hypot(tx, ty) || 1; return [-ty / l, tx / l]; };
+  return {total, at, n: nrm};
 }
-function p3tube(C, g0, px, py, sf, a0, a1, seg, step) {
+function p3tube(C, g0, _px, _py, sf, a0, a1, seg, step) {
   // open or closed elliptical tube along the plume centreline; angle a: 0 = crosswind right, 90° = up
   const verts = [], idx = []; let nr = 0;
   for (let d = 15; d <= C.total + 1; d += step) {
-    const p = C.at(Math.min(d, C.total)), ry = Math.min(p[3], 900) * sf, rz = (P3.lift ? Math.max(Math.min(p[4], 400), P3.lift * Math.min(p[3], 900)) : Math.min(p[4], 400)) * sf, zc = P3.lift ? g0 + 2 : g0 + p[2];
+    const dd = Math.min(d, C.total), p = C.at(dd), [px, py] = C.n(dd), ry = Math.min(p[3], 900) * sf, rz = (P3.lift ? Math.max(Math.min(p[4], 400), P3.lift * Math.min(p[3], 900)) : Math.min(p[4], 400)) * sf, zc = P3.lift ? g0 + 2 : g0 + p[2];
     for (let k = 0; k <= seg; k++) { const a = a0 + (a1 - a0) * k / seg; const v = P(p[0] + px * Math.cos(a) * ry, p[1] + py * Math.cos(a) * ry, Math.max(1, zc + Math.sin(a) * rz)); verts.push(v.x, v.y, v.z); }
     nr++;
   }
@@ -790,9 +802,9 @@ function p3shellMat(color, opacity, solid) {
   return new THREE.ShaderMaterial({uniforms: {uColor: {value: new THREE.Color(color)}, uOpacity: {value: opacity}, uSolid: {value: solid ? 1 : 0}},
     vertexShader: P3SH.vertexShader, fragmentShader: P3SH.fragmentShader, transparent: true, depthWrite: !!solid && opacity > 0.8, side: THREE.DoubleSide});
 }
-function p3slice(C, g0, px, py, d, pal, fade, half) {
+function p3slice(C, g0, _px, _py, d, pal, fade, half) {
   // cross-section at distance d: filled concentric ellipses (core, body, skin) with dark outlines; half = upper half only
-  const p = C.at(d), seg = 48, zc = half ? g0 + 2 : g0 + p[2], ry = Math.min(p[3], 900), rz = half ? Math.max(Math.min(p[4], 400), 0.35 * ry) : Math.min(p[4], 400), span = half ? Math.PI : 2 * Math.PI;
+  const p = C.at(d), [px, py] = C.n(d), seg = 48, zc = half ? g0 + 2 : g0 + p[2], ry = Math.min(p[3], 900), rz = half ? Math.max(Math.min(p[4], 400), 0.35 * ry) : Math.min(p[4], 400), span = half ? Math.PI : 2 * Math.PI;
   const pt = (a, f) => P(p[0] + px * Math.cos(a) * ry * f, p[1] + py * Math.cos(a) * ry * f, Math.max(1, zc + Math.sin(a) * rz * f));
   const bands = [[0, 0.5, pal[0], 0.85], [0.5, 1, pal[1], 0.6], [1, 2, pal[2], 0.35]];
   for (const [r0, r1, col, op] of bands) {
@@ -816,9 +828,14 @@ function p3particles(t) {
     const pl = f.plumes[e.key]; if (!pl) return;
     const C = p3path(pl.pts), g0 = P3.ground(e.x, e.y), u = Math.max(e.h >= 100 ? f.ws100 : f.ws10, 0.6);
     const pr = P3.parts[ci], sp = u * 0.00096 / Math.max(C.total / 5000, 0.2);
-    const wd = (e.h >= 100 ? f.wd100 : f.wd10), to = (wd + 180) * Math.PI / 180, px = -Math.cos(to), py = Math.sin(to);
     const pa = P3.pgeo[ci].attributes.position.array, ta = P3.tgeo[ci].attributes.position.array;
-    const pos = (d, k) => { const p = C.at(d), oy = pr.a[2 * k] * Math.min(p[3], 900) * (ST === 'humo' ? 0.8 : 1), oz = pr.a[2 * k + 1] * Math.min(p[4], 400) * (ST === 'humo' ? 0.8 : 1); return P(p[0] + px * oy, p[1] + py * oy, Math.max(2, g0 + p[2] + oz)); };
+    // instantaneous look by stability: looping (A–B), coning (C–D), fanning (E–F); the wave travels with the air
+    const WV = {A: [0.9, 1.3, 650], B: [0.8, 1.0, 750], C: [0.55, 0.6, 950], D: [0.35, 0.3, 1200], E: [0.8, 0.12, 1600], F: [0.95, 0.08, 1900]}[pl.cls] || [0.4, 0.3, 1200];
+    P3.flow[ci] = (P3.flow[ci] || 0) + sp * C.total; const fl = P3.flow[ci], ph = ci * 1.7;
+    const pos = (d, k) => { const p = C.at(d), [px, py] = C.n(d), gr = Math.min(1, d / 350), q = 2 * Math.PI * (d - fl) / WV[2];
+      const my = WV[0] * gr * (Math.sin(q + ph) + 0.45 * Math.sin(2.3 * q + 2 * ph)), mz = WV[1] * gr * Math.sin(0.8 * q + 1.3 + ph);
+      const oy = (pr.a[2 * k] * 0.55 + my) * Math.min(p[3], 900) * (ST === 'humo' ? 0.8 : 1), oz = (pr.a[2 * k + 1] * 0.55 + mz) * Math.min(p[4], 400) * (ST === 'humo' ? 0.8 : 1);
+      return P(p[0] + px * oy, p[1] + py * oy, Math.max(2, g0 + p[2] + oz)); };
     for (let k = 0; k < pr.u.length; k++) {
       if (k >= N) { pa[3 * k] = pa[3 * k + 1] = pa[3 * k + 2] = 0; ta.fill(0, 6 * k, 6 * k + 6); continue; }
       pr.u[k] += sp * (0.6 + 0.8 * ((k * 7919) % 100) / 100); if (pr.u[k] > 1) pr.u[k] -= 1;
