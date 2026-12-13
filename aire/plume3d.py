@@ -138,7 +138,7 @@ def _puff_footprint(h, W, T, grid, weights):
     xs, ys, e = grid
     X, Y = np.meshgrid(xs, ys)
     tot = np.zeros_like(X)
-    cls, mea = _cls(h), _sig_theta(h)
+    cls, mea = W.cls_fn, _sig_theta(h)
     for em in plume.EMITTERS:
         wgt = weights.get(em.key, 0)
         if wgt <= 0:
@@ -210,6 +210,7 @@ def build(panel, store: Path, at: pd.Timestamp, dem_path: Path, fits: dict | Non
     if not hours:
         return None
     W = _wind(allh, at)
+    W.cls_fn = W.classes([_cls(h) for h in allh])
     fps = [_puff_footprint(h, W, (h["t"] - at).total_seconds(), grid, weights) for h in hours]
     vmax = np.percentile(np.concatenate([f.ravel() for f in fps]), 99.7) or 1
     frames = []
@@ -219,10 +220,17 @@ def build(panel, store: Path, at: pd.Timestamp, dem_path: Path, fits: dict | Non
                        "wd10": round(h["wd10"]), "ws10": round(h["ws10"], 1), "wd100": round(h["wd100"]),
                        "ws100": round(h["ws100"], 1), "blh": None if h["blh"] is None else round(h["blh"]),
                        "calm": h["ws10"] < CALM_MS,
-                       "plumes": _puff_plumes(h, W, (h["t"] - at).total_seconds()),
                        "foot": _b64(q8)})
+    # hourly wind series for the browser's puff model (it recomputes the plume for any minute)
+    wind = {"t": [round((h["t"] - at).total_seconds()) for h in allh],
+            "u10": [round(float(v), 3) for v in W.u10], "v10": [round(float(v), 3) for v in W.v10],
+            "u100": [round(float(v), 3) for v in W.u100], "v100": [round(float(v), 3) for v in W.v100],
+            "blh": [h["blh"] for h in allh], "ws10": [round(h["ws10"], 2) for h in allh],
+            "cls": [_cls(h) for h in allh],
+            "puff": {"dt": puff.DT, "step": puff.STEP, "max_age": puff.MAX_AGE, "max_dist": puff.MAX_DIST,
+                     "min_drift": puff.MIN_DRIFT}}
     em = [{"key": e.key, "source": e.source, "name": e.name, "x": xy(e.lat, e.lon)[0], "y": xy(e.lat, e.lon)[1],
-           "h": e.h, "known": e.known_height, "ground": e.h < 30, "w": round(weights[e.key], 3)} for e in plume.EMITTERS]
+           "h": e.h, "F": e.F, "s0": e.sigma0, "known": e.known_height, "ground": e.h < 30, "w": round(weights[e.key], 3)} for e in plume.EMITTERS]
     st = [{"key": s.key, "name": s.name, "x": xy(s.lat, s.lon)[0], "y": xy(s.lat, s.lon)[1]} for s in STATIONS
           if s.key in panel]
     places = [{"name": n, "x": xy(a, b)[0], "y": xy(a, b)[1], "big": True} for n, a, b in PLACES]
@@ -234,5 +242,5 @@ def build(panel, store: Path, at: pd.Timestamp, dem_path: Path, fits: dict | Non
     bm = Path(dem_path).parent / "basemap_meta.json"
     basemap = json.loads(bm.read_text()) if bm.exists() else None
     return {"terrain": ter, "emitters": em, "stations": st, "places": places, "landmarks": landmarks,
-            "basemap": basemap, "frames": frames,
+            "basemap": basemap, "frames": frames, "wind": wind,
             "now_index": next(i for i, f in enumerate(frames) if f["k"] >= 0)}

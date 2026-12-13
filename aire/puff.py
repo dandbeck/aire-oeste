@@ -40,6 +40,11 @@ class Wind:
         f = np.clip(np.log(np.maximum(z, 10) / 10) / np.log(10), 0, 1.15)   # log-height blend, mild extrapolation above 100 m
         return u10 + f * (u1 - u10), v10 + f * (v1 - v10)
 
+    def classes(self, cls_hourly):
+        """Function t -> stability class of the nearest hour."""
+        c = np.asarray(cls_hourly)
+        return lambda t: c[np.abs(self.t[None, :] - np.atleast_1d(t)[:, None]).argmin(axis=1)]
+
     def mix(self, t):
         ok = ~np.isnan(self.blh)
         if not ok.any():
@@ -59,15 +64,14 @@ def streak(e: plume.Emitter, W: Wind, T: float, cls: str, x0: float, y0: float, 
     n = len(ages)
     x, y, s = np.full(n, x0), np.full(n, y0), np.zeros(n)
     blh = W.mix(T)
-    # rise uses the wind at release height
-    ur = np.hypot(*W.at(np.array([T]), np.array([max(e.h, 10)])))[0]
-    ur = max(ur, 1.0)
-    cl = np.full(n, cls)
+    # each puff keeps the stability class and the release-height wind of the moment it left the stack
+    ur = np.maximum(np.hypot(*W.at(t0, np.full(n, max(e.h, 10)))), 1.0)
+    cl = cls(t0) if callable(cls) else np.full(n, cls)
     for tau in np.arange(T - max_age, T, STEP):
         m = t0 <= tau
         if not m.any():
             continue
-        z = e.h + plume.plume_rise(e.F, ur, np.maximum(s[m], 1), cl[m])
+        z = e.h + plume.plume_rise(e.F, ur[m], np.maximum(s[m], 1), cl[m])
         u, v = W.at(np.full(m.sum(), tau), z)
         x[m] += u * STEP
         y[m] += v * STEP

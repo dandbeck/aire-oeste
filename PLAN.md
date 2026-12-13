@@ -301,3 +301,12 @@ Test against stations, steelworks ground-level source only, whole of 2026, Pears
 Most of the gain comes from the puff treatment itself (calm air: puffs pile up near the source instead of the
 hourly model's 1 m/s floor). The wind's history (curvature) adds most at Argentina SO2 (0.29 → 0.33) and little
 at El Lauredal. Next: use puff unit concentrations in the NNLS fit (≈ 5 min per rebuild; cache by month).
+
+### 15b. Continuous time (13 Dec 2026, 01:30)
+
+Hourly snapshots made the plume jump: at 3–5 m/s the air crosses the 7 km map in 25–40 minutes, so one hour
+later the whole plume has been replaced. The puff model now also runs in the browser (same physics, checked
+against Python to the metre), and the time slider moves in 10-minute steps. Each puff keeps the stability class
+and rise of the moment it left the stack. When the wind turns, the new section of the plume heads the new way
+while older puffs further downwind still follow the old track, so the plume shows hooks and bends. The ground
+footprint is blended between the two neighbouring hours.

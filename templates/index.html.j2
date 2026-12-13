@@ -628,18 +628,18 @@ function p3init() {
   const sb = document.getElementById('p3styles');
   sb.innerHTML = STY.map(([k, t]) => `<button data-s="${k}" aria-pressed="${k === P3.style}">${esc(t)}</button>`).join('');
   sb.addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) p3style(b.dataset.s); });
-  window.__p3 = {style: k => p3style(k), frame: i => { document.getElementById('p3t').value = i; p3frame(i); }, view: k => p3view(k), frames: () => Q.frames.map(f => [f.ws10, f.wd10]), state: () => ({map: !!P3.mapOK, bld: !!P3.bld})};
+  window.__p3 = {style: k => p3style(k), frame: i => { document.getElementById('p3t').value = i * 60; p3time(i * 60); }, minute: v => { document.getElementById('p3t').value = v; p3time(v); }, plumes: () => P3.pl, streak: (k, T, m) => p3streak(Q.emitters.find(x => x.key === k), T, m), view: k => p3view(k), frames: () => Q.frames.map(f => [f.ws10, f.wd10]), state: () => ({map: !!P3.mapOK, bld: !!P3.bld})};
   // controls
-  const sl = document.getElementById('p3t'); sl.max = Q.frames.length - 1; sl.value = Q.now_index;
-  sl.addEventListener('input', () => p3frame(+sl.value));
+  const sl = document.getElementById('p3t'); sl.max = (Q.frames.length - 1) * 60; sl.step = 10; sl.value = Q.now_index * 60;
+  sl.addEventListener('input', () => p3time(+sl.value));
   const play = document.getElementById('p3play');
   play.addEventListener('click', () => { P3.playing = !P3.playing; play.textContent = P3.playing ? '❚❚' : '▶'; P3.last = performance.now(); });
   const VIEWS3 = [['general', L('General', 'Overview')], ['calzada', L('Desde La Calzada', 'From La Calzada')], ['jove', L('Desde Jove', 'From Jove')], ['centro', L('Desde El Llano', 'From El Llano')], ['cenital', L('Desde arriba', 'From above')]];
   document.getElementById('p3views').innerHTML = VIEWS3.map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === 'general'}">${esc(t)}</button>`).join('');
   document.getElementById('p3views').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; p3view(b.dataset.k); document.querySelectorAll('#p3views button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   const ro3 = new ResizeObserver(p3resize); ro3.observe(el);
-  p3view('general'); p3resize(); p3frame(Q.now_index);
-  const loop = t => { requestAnimationFrame(loop); if (P3.playing && t - (P3.last || 0) > 1100) { P3.last = t; const n = (P3.i + 1) % Q.frames.length; sl.value = n; p3frame(n); } p3particles(t); O.update(); if (!(P3.tick++ % 6)) p3declutter(); R.render(S, C); };
+  p3view('general'); p3resize(); p3time(Q.now_index * 60);
+  const loop = t => { requestAnimationFrame(loop); if (P3.playing && t - (P3.last || 0) > 260) { P3.last = t; const n = P3.v + 10 > (Q.frames.length - 1) * 60 ? 0 : P3.v + 10; sl.value = n; p3time(n); } p3particles(t); O.update(); if (!(P3.tick++ % 6)) p3declutter(); R.render(S, C); };
   requestAnimationFrame(loop);
 }
 function p3buildings(buf) {
@@ -695,12 +695,80 @@ function p3view(k) {
   else if (k === 'centro') eye(st('constitucion'), sid, 30);
   P3.O.update();
 }
+// ---- puff model in the browser (same physics as aire/puff.py), so the plume can be drawn for any minute
+const P3SY = {A: .22, B: .16, C: .11, D: .08, E: .06, F: .04};
+function p3sig(x, c) {
+  x = Math.max(x, 1); const sy = P3SY[c] * x / Math.sqrt(1 + 1e-4 * x);
+  const sz = c === 'A' ? 0.2 * x : c === 'B' ? 0.12 * x : c === 'C' ? 0.08 * x / Math.sqrt(1 + 2e-4 * x) : c === 'D' ? 0.06 * x / Math.sqrt(1 + 1.5e-3 * x) : c === 'E' ? 0.03 * x / (1 + 3e-4 * x) : 0.016 * x / (1 + 3e-4 * x);
+  return [sy, sz];
+}
+function p3rise(F, u, x, c) {
+  if (F <= 0) return 0;
+  const xs = F < 55 ? 14 * Math.pow(F, 0.625) : 34 * Math.pow(F, 0.4), xf = 3.5 * xs;
+  const neu = 1.6 * Math.cbrt(F) * Math.pow(Math.min(x, xf), 2 / 3) / u;
+  if (c !== 'E' && c !== 'F') return neu;
+  const st = 9.81 / 293 * (c === 'E' ? 0.02 : 0.035);
+  return Math.min(neu, 2.6 * Math.cbrt(F / (u * st)));
+}
+function p3wi(t) { // index and fraction into the hourly wind series
+  const W = P3.Q.wind, n = W.t.length; if (t <= W.t[0]) return [0, 0]; if (t >= W.t[n - 1]) return [n - 2, 1];
+  let i = 0; while (i < n - 2 && W.t[i + 1] <= t) i++; return [i, (t - W.t[i]) / (W.t[i + 1] - W.t[i])];
+}
+function p3wv(t) { const W = P3.Q.wind, [i, a] = p3wi(t), m = k => W[k][i] + a * (W[k][i + 1] - W[k][i]); return [m('u10'), m('v10'), m('u100'), m('v100')]; }
+function p3wz(w, z) { const f = Math.min(Math.max(Math.log(Math.max(z, 10) / 10) / Math.LN10, 0), 1.15); return [w[0] + f * (w[2] - w[0]), w[1] + f * (w[3] - w[1])]; }
+function p3blh(t) { const W = P3.Q.wind, [i, a] = p3wi(t), b0 = W.blh[i], b1 = W.blh[i + 1]; if (b0 == null && b1 == null) return null; if (b0 == null) return b1; if (b1 == null) return b0; return b0 + a * (b1 - b0); }
+function p3cls(t) { const W = P3.Q.wind; let b = 0; for (let i = 1; i < W.t.length; i++) if (Math.abs(W.t[i] - t) < Math.abs(W.t[b] - t)) b = i; return W.cls[b]; }
+function p3streak(e, T, meander) {
+  const PP = P3.Q.wind.puff, n = Math.floor(PP.max_age / PP.dt) + 1;
+  const x = new Float64Array(n).fill(e.x), y = new Float64Array(n).fill(e.y), s = new Float64Array(n), t0 = [], ur = [], cl = [];
+  for (let j = 0; j < n; j++) { t0.push(T - j * PP.dt); const w = p3wz(p3wv(t0[j]), Math.max(e.h, 10)); ur.push(Math.max(Math.hypot(w[0], w[1]), 1)); cl.push(p3cls(t0[j])); }
+  for (let tau = T - PP.max_age; tau < T - 1e-6; tau += PP.step) {
+    const w = p3wv(tau);
+    for (let j = 0; j < n; j++) {
+      if (t0[j] > tau) continue;
+      const z = e.h + p3rise(e.F, ur[j], Math.max(s[j], 1), cl[j]), [u, v] = p3wz(w, z);
+      x[j] += u * PP.step; y[j] += v * PP.step; s[j] += Math.hypot(u, v) * PP.step;
+    }
+  }
+  const blh = p3blh(T), out = [];
+  let Hlast = 0;
+  for (let j = 0; j < n; j++) {
+    const xe = Math.max(s[j], PP.min_drift * j * PP.dt, 1); let [sy, sz] = p3sig(xe, cl[j]);
+    sy = Math.sqrt(sy * sy + e.s0 * e.s0 + (xe * meander) ** 2); sz = Math.sqrt(sz * sz + e.s0 * e.s0 / 4);
+    const H = e.h + p3rise(e.F, ur[j], Math.max(s[j], 1), cl[j]); Hlast = H;
+    out.push([x[j], y[j], H, sy, sz, s[j]]);
+  }
+  const trapped = blh != null && e.h > 0 && Hlast > blh;
+  if (blh != null && !trapped) for (const p of out) { let H = Math.min(p[2], 0.95 * blh); const m = Math.min(Math.max((p[4] - 0.3 * blh) / (0.4 * blh), 0), 1); p[2] = H * (1 - m) + 0.5 * blh * m; p[4] = Math.min(p[4], 0.5 * blh); }
+  const kept = out.filter((p, j) => j === 0 || p[5] <= PP.max_dist);
+  // resample: dense near the source, sparser downwind
+  const S = kept[kept.length - 1][5], pts = [];
+  if (S < 1) return {pts: [kept[0].slice(0, 5), kept[kept.length - 1].slice(0, 5)], trapped};
+  let j = 0;
+  for (let q = 0; q <= 30; q++) { const tg = S * Math.pow(q / 30, 1.5); while (j < kept.length - 1 && kept[j][5] < tg) j++; const p = kept[j].slice(0, 5); if (!pts.length || pts[pts.length - 1] !== p) pts.push(p); }
+  return {pts, trapped};
+}
+function p3time(v) {
+  // v = minutes since the first frame; recompute every plume for that moment
+  const Q = P3.Q, nf = Q.frames.length; v = Math.max(0, Math.min(v, (nf - 1) * 60));
+  const i0 = Math.floor(v / 60), i1 = Math.min(i0 + 1, nf - 1), a = (v - i0 * 60) / 60, fi = a < 0.5 ? i0 : i1;
+  const T = (Q.frames[0].k * 60 + v) * 60, w = p3wv(T), blh = p3blh(T);
+  const wsT = Math.hypot(w[0], w[1]), st = Math.min(Math.max(0.6 / Math.max(wsT, 0.5), 0.12), 0.9), cls = p3cls(T);
+  P3.v = v; P3.T = T; P3.fa = [i0, i1, a]; P3.mins = Q.frames[0].k * 60 + v; P3.pl = {};
+  for (const e of Q.emitters) { const now = p3streak(e, T, 0), avg = p3streak(e, T, st); P3.pl[e.key] = {pts: now.pts, env: avg.pts, trapped: now.trapped, cls}; }
+  const wd = (u, vv) => Math.round((Math.atan2(u, vv) * 180 / Math.PI + 360) % 360);
+  P3.fT = Object.assign({}, Q.frames[fi], {time: new Date(Date.parse(Q.frames[0].time) + v * 60000).toISOString(),
+    wd10: wd(-w[0], -w[1]), ws10: Math.round(wsT * 10) / 10, wd100: wd(-w[2], -w[3]), ws100: Math.round(Math.hypot(w[2], w[3]) * 10) / 10,
+    blh: blh == null ? null : Math.round(blh), calm: wsT < 1});
+  p3frame(fi);
+}
 function p3frame(i) {
-  const Q = P3.Q, f = Q.frames[i]; P3.i = i; P3.f = f;
+  const Q = P3.Q, f = P3.fT || Q.frames[i]; P3.i = i; P3.f = f;
   while (P3.dyn.children.length) { const o = P3.dyn.children.pop(); o.geometry && o.geometry.dispose(); }
   // footprint colors
-  const u8 = b64u8(f.foot), ca = P3.foot.geometry.attributes.color;
-  for (let k = 0; k < u8.length; k++) { const v = Math.pow(u8[k] / 255, 1.3); ca.setXYZW(k, 0.91 - 0.06 * v, 0.55 - 0.27 * v, 0.05, Math.min(0.62, v * 0.75)); }
+  P3.fu8 = P3.fu8 || []; const dec = j => P3.fu8[j] || (P3.fu8[j] = b64u8(Q.frames[j].foot)); const [fi0, fi1, fa] = P3.fa || [i, i, 0];
+  const ua = dec(fi0), ub = dec(fi1), ca = P3.foot.geometry.attributes.color;
+  for (let k = 0; k < ua.length; k++) { const v = Math.pow((ua[k] * (1 - fa) + ub[k] * fa) / 255, 1.3); ca.setXYZW(k, 0.91 - 0.06 * v, 0.55 - 0.27 * v, 0.05, Math.min(0.62, v * 0.75)); }
   ca.needsUpdate = true;
   // mixing-layer lid
   if (f.blh != null) {
@@ -713,7 +781,7 @@ function p3frame(i) {
   // plumes, drawn in the chosen style
   const ST = P3.style;
   for (const e of Q.emitters) {
-    const pl = f.plumes[e.key]; if (!pl) continue;
+    const pl = P3.pl[e.key]; if (!pl) continue;
     const ci = Q.emitters.indexOf(e), g0 = P3.ground(e.x, e.y), C = p3path(pl.pts), warm = !pl.trapped;
     const wd = (e.h >= 100 ? f.wd100 : f.wd10), to = (wd + 180) * Math.PI / 180, px = -Math.cos(to), py = Math.sin(to);
     const base = warm ? (e.ground ? '#e8590c' : '#c2410c') : '#7f93a8';
@@ -825,7 +893,7 @@ function p3particles(t) {
   const Q = P3.Q, f = P3.f, ST = P3.style; if (!f || ST === 'capas') return;
   const N = ST === 'tubo' ? 250 : 900;
   Q.emitters.forEach((e, ci) => {
-    const pl = f.plumes[e.key]; if (!pl) return;
+    const pl = P3.pl[e.key]; if (!pl) return;
     const C = p3path(pl.pts), g0 = P3.ground(e.x, e.y), u = Math.max(e.h >= 100 ? f.ws100 : f.ws10, 0.6);
     const pr = P3.parts[ci], sp = u * 0.00096 / Math.max(C.total / 5000, 0.2);
     const pa = P3.pgeo[ci].attributes.position.array, ta = P3.tgeo[ci].attributes.position.array;
@@ -850,10 +918,11 @@ function p3hud() {
   const f = P3.f, Q = P3.Q, T = P3.T, u8 = b64u8(f.foot);
   const under = Q.places.map(pl => { const i = Math.round((pl.x - T.x0) / T.dx), j = Math.round((pl.y - T.y0) / T.dy); return [pl.name, (i >= 0 && j >= 0 && i < T.nx && j < T.ny) ? u8[j * T.nx + i] : 0]; }).filter(x => x[1] > 90).sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0] + (x[1] > 150 ? '' : L(' (borde)', ' (edge)')));
   const cmp = d => { const es = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'], en = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']; const i = Math.round((d % 360) / 22.5) % 16; return L(es[i], en[i]); };
-  const cls = (f.plumes.fugitivo || {}).cls || 'D', CL = {A: L('muy inestable', 'very unstable'), B: L('inestable', 'unstable'), C: L('algo inestable', 'slightly unstable'), D: L('neutra', 'neutral'), E: L('estable', 'stable'), F: L('muy estable', 'very stable')};
+  const cls = (P3.pl.fugitivo || {}).cls || 'D', CL = {A: L('muy inestable', 'very unstable'), B: L('inestable', 'unstable'), C: L('algo inestable', 'slightly unstable'), D: L('neutra', 'neutral'), E: L('estable', 'stable'), F: L('muy estable', 'very stable')};
   const tt = new Date(f.time).toLocaleString(L('es-ES', 'en-GB'), {timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit'});
-  document.getElementById('p3tl').textContent = tt + (f.k === 0 ? L(' · ahora', ' · now') : (f.k > 0 ? ' · +' + f.k + ' h' : ' · ' + f.k + ' h'));
-  const aloft = Q.emitters.filter(e => f.plumes[e.key] && f.plumes[e.key].trapped && !e.ground).map(e => e.key.startsWith('abono') ? 'Aboño' : e.key === 'sinter' ? L('chimeneas de la siderurgia', 'steelworks stacks') : L('cementera', 'cement plant'));
+  const mm = P3.mins || 0, am = Math.abs(mm), rel = (mm < 0 ? '−' : '+') + (am >= 60 ? Math.floor(am / 60) + ' h' : '') + (am % 60 ? (am >= 60 ? ' ' : '') + (am % 60) + ' min' : '');
+  document.getElementById('p3tl').textContent = tt + (mm === 0 ? L(' · ahora', ' · now') : ' · ' + rel);
+  const aloft = Q.emitters.filter(e => P3.pl[e.key] && P3.pl[e.key].trapped && !e.ground).map(e => e.key.startsWith('abono') ? 'Aboño' : e.key === 'sinter' ? L('chimeneas de la siderurgia', 'steelworks stacks') : L('cementera', 'cement plant'));
   document.getElementById('p3hud').innerHTML =
     `<div class="p3card">${esc(tt)}<span class="p3chip ${f.obs ? 'obs' : 'fc'}">${f.obs ? L('medido', 'measured') : L('previsto', 'forecast')}</span><b>${f.calm ? L('Casi en calma', 'Near calm') : esc(cmp(f.wd10)) + ' · ' + f.ws10 + ' m/s'}</b>${L('Viento a 100 m: ', 'Wind at 100 m: ')}${esc(cmp(f.wd100))} ${f.ws100} m/s</div>` +
     `<div class="p3card">${L('Aire ', 'Air ')}${esc(CL[cls])}<b>${f.blh != null ? L('Techo ', 'Top ') + f.blh + ' m' : '—'}</b>${L('capa de mezcla', 'mixing layer')}</div>` +
