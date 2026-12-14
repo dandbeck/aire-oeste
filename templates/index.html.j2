@@ -62,7 +62,7 @@ nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
 <style>
 .view{display:none}.view.on{display:block}
 .first{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:start}
-.stamp{font-size:14px;color:var(--mute);margin:0 0 10px}
+.stale{color:#b45309;font-weight:600}.stamp{font-size:14px;color:var(--mute);margin:0 0 10px}
 .headline{font-size:clamp(26px,3vw,38px)}
 .why{font-size:17px;margin:12px 0 0}
 .wind{display:flex;gap:18px;align-items:center;margin:20px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px}
@@ -342,6 +342,8 @@ const textCol = b => b >= 4 ? '#fff' : '#111';
 function renderNow() {
   const n = D.now;
   document.getElementById('stamp').textContent = L('Datos hasta ', 'Data up to ') + fmtT(n.time);
+  { const lag = (Date.now() - Date.parse(n.time)) / 3600000;
+    if (lag > 2.5) { const sp = document.createElement('span'); sp.className = 'stale'; sp.textContent = L(` · hace ${Math.round(lag)} h: la actualización automática va con retraso`, ` · ${Math.round(lag)} h ago: the automatic update is running late`); document.getElementById('stamp').appendChild(sp); } }
   document.getElementById('headline').textContent = L(n.headline_es, n.headline_en);
   document.getElementById('why').textContent = n.elevated.length ? L('Por qué: ', 'Why: ') + L(n.why_es, n.why_en) + (n.mech && D.mechs[n.mech] ? '. ' + L('Cómo llega: ', 'How it arrives: ') + D.mechs[n.mech][lang] + '.' : '') : L('El viento y los niveles de cada barrio, abajo.', 'Wind and each neighbourhood\'s levels are below.');
   const wd = n.wd ?? 0;
@@ -638,7 +640,10 @@ function p3init() {
   document.getElementById('p3views').innerHTML = VIEWS3.map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === 'general'}">${esc(t)}</button>`).join('');
   document.getElementById('p3views').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; p3view(b.dataset.k); document.querySelectorAll('#p3views button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   const ro3 = new ResizeObserver(p3resize); ro3.observe(el);
-  p3view('general'); p3resize(); p3time(Q.now_index * 60);
+  p3view('general'); p3resize();
+  { // start at the real current time (Spain), not at the last data hour, when the forecast covers it
+    const vNow = Math.round((Date.now() - Date.parse(Q.frames[0].time)) / 600000) * 10, vMax = (Q.frames.length - 1) * 60;
+    const v0 = vNow >= 0 && vNow <= vMax ? vNow : Q.now_index * 60; sl.value = v0; p3time(v0); }
   const loop = t => { requestAnimationFrame(loop); if (P3.playing && t - (P3.last || 0) > 260) { P3.last = t; const n = P3.v + 10 > (Q.frames.length - 1) * 60 ? 0 : P3.v + 10; sl.value = n; p3time(n); } p3particles(t); O.update(); if (!(P3.tick++ % 6)) p3declutter(); R.render(S, C); };
   requestAnimationFrame(loop);
 }
@@ -920,7 +925,7 @@ function p3hud() {
   const cmp = d => { const es = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'], en = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']; const i = Math.round((d % 360) / 22.5) % 16; return L(es[i], en[i]); };
   const cls = (P3.pl.fugitivo || {}).cls || 'D', CL = {A: L('muy inestable', 'very unstable'), B: L('inestable', 'unstable'), C: L('algo inestable', 'slightly unstable'), D: L('neutra', 'neutral'), E: L('estable', 'stable'), F: L('muy estable', 'very stable')};
   const tt = new Date(f.time).toLocaleString(L('es-ES', 'en-GB'), {timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit'});
-  const mm = P3.mins || 0, am = Math.abs(mm), rel = (mm < 0 ? '−' : '+') + (am >= 60 ? Math.floor(am / 60) + ' h' : '') + (am % 60 ? (am >= 60 ? ' ' : '') + (am % 60) + ' min' : '');
+  const mm = Math.round((Date.parse(f.time) - Date.now()) / 600000) * 10, am = Math.abs(mm), rel = (mm < 0 ? '−' : '+') + (am >= 60 ? Math.floor(am / 60) + ' h' : '') + (am % 60 ? (am >= 60 ? ' ' : '') + (am % 60) + ' min' : '');
   document.getElementById('p3tl').textContent = tt + (mm === 0 ? L(' · ahora', ' · now') : ' · ' + rel);
   const aloft = Q.emitters.filter(e => P3.pl[e.key] && P3.pl[e.key].trapped && !e.ground).map(e => e.key.startsWith('abono') ? 'Aboño' : e.key === 'sinter' ? L('chimeneas de la siderurgia', 'steelworks stacks') : L('cementera', 'cement plant'));
   document.getElementById('p3hud').innerHTML =
